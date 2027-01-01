@@ -33,6 +33,7 @@ Renderer :: struct {
 	depth:           int,
 	pipelines:       [Pipeline_Kind]Pipeline,
 	yuv_cache:       Yuv_Cache,
+	text:            Text_State,
 	max_target_size: int,
 	// MSAA samples of render targets; 0 if not supported.
 	target_samples:  int,
@@ -65,11 +66,6 @@ renderer_create :: proc(
 	renderer_clear_color(r, BLACK)
 	renderer_set_viewport(r, pixel_width, pixel_height)
 
-	if !renderer_init_pipelines(r) {
-		renderer_destroy(r)
-		return nil
-	}
-
 	max_texture, max_renderbuffer, max_samples: i32
 	gl.GetIntegerv(gl.MAX_TEXTURE_SIZE, &max_texture)
 	gl.GetIntegerv(gl.MAX_RENDERBUFFER_SIZE, &max_renderbuffer)
@@ -79,6 +75,12 @@ renderer_create :: proc(
 	r.max_target_size = limit if limit > 0 else max(int)
 	samples := int(min(max_samples, 4))
 	r.target_samples = samples if samples >= 2 else 0
+	// the glyph atlas needs the size limit
+	if !renderer_init_pipelines(r) || !renderer_text_init(r, loc) {
+		renderer_destroy(r)
+		return nil
+	}
+
 	return r
 }
 
@@ -116,6 +118,7 @@ renderer_destroy :: proc(r: ^Renderer) {
 	if r == nil {
 		return
 	}
+	renderer_text_destroy(r)
 	for frame, i in r.targets {
 		if i < r.depth {
 			frame.target.active = false
@@ -183,6 +186,7 @@ renderer_scaling_changed :: proc(r: ^Renderer) {
 	if len(r.clips.rects) > 0 {
 		clip_reapply(r)
 	}
+	renderer_text_scaling_changed(r)
 }
 
 renderer_pixels_from_logic :: proc {
@@ -265,6 +269,10 @@ renderer_clear_frame :: proc(r: ^Renderer, color: Color) {
 	gl.StencilMask(0xFF)
 	gl.ClearStencil(0)
 	gl.Clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
+	// keeps the text runs of this frame from eviction
+	if r.depth == 0 {
+		text_cache_begin_frame(&r.text.cache)
+	}
 }
 
 // Reads back a pixel rect (top-left origin) of the bound framebuffer,

@@ -74,6 +74,14 @@ window_init :: proc(
 		return false
 	}
 
+	// tests must not depend on the installed fonts
+	when !ODIN_TEST {
+		render.renderer_set_font_finder(
+			window.renderer,
+			render.system_font_finder(),
+		)
+	}
+
 	window_set_display_scaling(
 		window,
 		sdl.GetWindowDisplayScale(window.handle),

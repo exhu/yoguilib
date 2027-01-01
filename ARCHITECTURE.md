@@ -25,6 +25,21 @@ ES 3.0, no C code of its own.
 - Render target textures are premultiplied, bottom-up and borrowed; image
   textures are straight alpha and top-down.
 
+## Text
+
+- The renderer owns text: font manager, run cache, glyph atlas (one RGBA8
+  page, 512 to 4096) and quad batch.
+- Text is the batch behind `flush_hook`; another batcher must share or chain
+  it. It is also submitted before the atlas is grown or cleared.
+- `render` links SDL3_ttf. `render/ttf_layout.odin` alone reads SDL_ttf's
+  private `TextData`; recheck it on SDL_ttf upgrades.
+- `libfontconfig.so.1` is optional, loaded on first use. `Window` enables
+  system fallback fonts except under `odin test`.
+- Memory font data is borrowed. A managed `^Font` is valid only until the
+  next lookup or registration: look it up at each use.
+- `renderer_clear_frame` outside render targets starts a text cache frame,
+  which protects that frame's runs from eviction.
+
 ## Window
 
 - `Window` is a plain struct; a zeroed one is safe to destroy. It initializes

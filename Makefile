@@ -33,8 +33,8 @@ TEST_DIR := tests
 GL_DIR   := tests/gl
 
 VET     := -vet -strict-style
-# Where SDL3 is, for an installation outside the linker's search path.
-SDL_LINK := $(shell pkg-config --libs sdl3 2>/dev/null)
+# Where SDL3 and SDL3_ttf are, for an installation outside the linker's search path.
+SDL_LINK := $(shell pkg-config --libs sdl3 sdl3-ttf 2>/dev/null)
 LINK     := -extra-linker-flags:"$(SDL_LINK)"
 # For more, at the cost of safety: make release SMALL="$(SMALL) ..." with
 # -no-bounds-check -disable-assert. See build/size.txt for what they gain.
