@@ -68,6 +68,12 @@ widget_switcher_active :: proc(container: ^Widget) -> ^Widget {
 	return switcher_target(container, nil)
 }
 
+// Shows what the model of `container` selects at once, not only with the next
+// frame. Not in a view callback.
+widget_switcher_sync :: proc(container: ^Widget) {
+	switcher_sync(container, nil)
+}
+
 // Selects `child` (nil for none) and shows it at once. Not in a view
 // callback.
 widget_switcher_select :: proc(container, child: ^Widget) {

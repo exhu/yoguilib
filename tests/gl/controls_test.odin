@@ -1177,3 +1177,276 @@ test_controls_follow_the_theme :: proc(t: ^testing.T) {
 		mouse(&f, 20, 110, false)
 	}
 }
+
+@(test)
+test_tabbed_panel_input :: proc(t: ^testing.T) {
+	f: Fx
+	if !fx_init(&f, t) {
+		return
+	}
+	defer fx_destroy(&f)
+	switched := id_of(&f, "switched")
+	closed := id_of(&f, "closed")
+	tabs := [3]controls.Tab{{label = "One"}, {"Two", true, false},
+		{"Three", false, true}}
+	p := controls.tabbed_panel(
+		&f.host,
+		f.root,
+		{
+			rect = {0, 0, 320, 200},
+			size = yg.size_fixed(320, 200),
+			tabs = tabs[:],
+			style = small_tabs(),
+			ctrl_tab = true,
+			event = switched,
+			close_event = closed,
+		},
+	)
+	content := controls.tabbed_panel_content(p)
+	pages: [3]^yg.Widget
+	for &page in pages {
+		page = yg.widget_create(&f.host, "page")
+		yg.widget_add_size(page, yg.size_fixed(50, 50))
+		yg.widget_add_child(content, page)
+	}
+	field := controls.button(&f.host, pages[0], {rect = {0, 0, 40, 30}})
+	settle(&f)
+	strip := controls.tabbed_panel_tabs(p)
+	three := controls.tab_control_tab(strip, 2)
+	clear(&f.seen)
+
+	click_on(&f, controls.tab_control_tab(strip, 1))
+	testing.expect_value(t, count(&f), 0)
+
+	click_on(&f, three)
+	frame(&f)
+	testing.expect(t, pages[0].hidden && !pages[2].hidden)
+	testing.expect_value(t, len(f.seen), 1)
+	testing.expect(t, f.seen[0].id == switched)
+	index, _ := yg.payload_get(f.seen[0].payload, controls.Tab_Index)
+	testing.expect_value(t, index.index, 2)
+	clear(&f.seen)
+
+	// the close button asks, and does not select
+	settle(&f)
+	click_on(&f, yg.widget_find(three, "close"))
+	testing.expect_value(t, len(f.seen), 1)
+	testing.expect(t, f.seen[0].id == closed)
+	testing.expect(t, f.seen[0].view == strip.handle)
+	clear(&f.seen)
+
+	// Ctrl+Tab from inside a page skips the disabled tab
+	controls.tabbed_panel_select(p, 0)
+	settle(&f)
+	yg.ui_focus_widget(&f.host, field)
+	clear(&f.seen)
+	key(&f, sdl.K_TAB, .TAB, true, sdl.KMOD_LCTRL)
+	frame(&f)
+	testing.expect(t, !pages[2].hidden && pages[0].hidden)
+	testing.expect_value(t, count(&f), 1)
+	// a repeated key does not switch
+	send(
+		&f,
+		yg.Key_Data {
+			key = sdl.K_TAB,
+			scancode = .TAB,
+			down = true,
+			repeat = true,
+			mod = sdl.KMOD_LCTRL,
+		},
+	)
+	testing.expect_value(t, count(&f), 0)
+	// and back without a focus
+	yg.ui_clear_focus(&f.host)
+	settle(&f)
+	clear(&f.seen)
+	key(&f, sdl.K_TAB, .TAB, true, sdl.KMOD_LCTRL | sdl.KMOD_LSHIFT)
+	frame(&f)
+	testing.expect(t, !pages[0].hidden && pages[2].hidden)
+}
+
+@(private = "file")
+small_tabs :: proc() -> controls.Tabbed_Panel_Style {
+	s := controls.tabbed_panel_style_default()
+	s.tabs.width = 70
+	return s
+}
+
+// A model set by the application reaches the buttons and the switcher, and
+// new tabs past the viewport are scrolled into view.
+@(test)
+test_tabs_model :: proc(t: ^testing.T) {
+	f: Fx
+	if !fx_init(&f, t) {
+		return
+	}
+	defer fx_destroy(&f)
+	names := [7]controls.Tab{{label = "A"}, {label = "B"}, {label = "C"},
+		{label = "D"}, {label = "E"}, {label = "F"}, {label = "G"}}
+	model := yg.model_create_shared(
+		&f.host.models,
+		controls.Tabs_Model,
+	).model
+	model.tabs, model.active = names[:2], 1
+	switcher := yg.model_create_shared(&f.host.models, yg.Switcher_Model).model
+	w := controls.tab_control(
+		&f.host,
+		f.root,
+		{rect = {0, 0, 300, 0}, model = model, switcher = switcher},
+	)
+	settle(&f)
+	testing.expect_value(t, switcher.active_index, 1)
+
+	yg.model_edit(model)
+	model.tabs, model.active = names[:], 6
+	yg.model_commit(model)
+	frame(&f)
+	testing.expect_value(t, switcher.active_index, 6)
+	settle(&f)
+	viewport := yg.widget_find(w, "viewport")
+	tab := controls.tab_control_tab(w, 6)
+	testing.expect(t, viewport.scroll.offset.x > 0)
+	testing.expect(
+		t,
+		tab.rect.x + tab.rect.width <=
+		viewport.scroll.offset.x + viewport.rect.width + 0.5,
+	)
+}
+
+@(private = "file")
+List_Items :: struct {
+	picked: yg.Event_Id,
+}
+
+@(test)
+test_virt_list_input :: proc(t: ^testing.T) {
+	f: Fx
+	if !fx_init(&f, t) {
+		return
+	}
+	defer fx_destroy(&f)
+	items := List_Items{id_of(&f, "picked")}
+	provider := yg.Virt_List_Provider {
+		count = proc(data: rawptr) -> int {
+			return 1000
+		},
+		create_row = proc(data: rawptr, list: ^yg.Widget) -> ^yg.Widget {
+			return controls.button(
+				list.ui,
+				list,
+				{
+					action = (^List_Items)(data).picked,
+					text = "row",
+					width = yg.Dimension{},
+				},
+			)
+		},
+		bind_row = proc(data: rawptr, row: ^yg.Widget, index: int) {},
+		data = &items,
+	}
+	w := controls.virt_list(
+		&f.host,
+		f.root,
+		{rect = {0, 0, 200, 200}, provider = provider, stretch = true},
+	)
+	settle(&f)
+	viewport := controls.virt_list_viewport(w)
+	list := viewport.virt_list
+	rows := len(list.rows)
+	testing.expect(t, rows > 3 && rows < 8)
+	first := yg.ui_widget(&f.host, list.rows[0].widget)
+	testing.expect_value(
+		t,
+		first.rect.width,
+		yg.widget_content_area(viewport).width,
+	)
+	clear(&f.seen)
+
+	x, y := center(viewport)
+	send(&f, yg.Mouse_Wheel_Data{y = -5, mouse_x = x, mouse_y = y})
+	settle(&f)
+	testing.expect(t, list.anchor_index > 2)
+	bar := yg.widget_find(w, "vscroll")
+	thumb := yg.widget_find(bar, "thumb")
+	testing.expect(t, thumb.rect.height > 0)
+
+	// a press in a row knows its item
+	row := yg.ui_widget(&f.host, list.rows[1].widget)
+	clear(&f.seen)
+	click_on(&f, row)
+	testing.expect_value(t, len(f.seen), 1)
+	index, ok := yg.virt_list_row_index(row)
+	testing.expect(t, ok && index == list.anchor_index + 1)
+	clear(&f.seen)
+
+	// dragging the thumb to the end shows the last item
+	tx, ty := center(thumb)
+	move(&f, tx, ty)
+	mouse(&f, tx, ty, true)
+	move(&f, tx, ty + 500)
+	mouse(&f, tx, ty + 500, false)
+	settle(&f)
+	testing.expect_value(t, list.rows[len(list.rows) - 1].index, 999)
+	testing.expect(t, len(list.rows) + len(list.pool) <= rows + 2)
+}
+
+@(test)
+test_tab_auto_width_and_key_scope :: proc(t: ^testing.T) {
+	f: Fx
+	if !fx_init(&f, t) {
+		return
+	}
+	defer fx_destroy(&f)
+	style := controls.tab_control_style_default()
+	style.auto_width = true
+	style.min_width = 40
+	tabs := [2]controls.Tab {
+		{label = "A"},
+		{label = "a much longer caption"},
+	}
+	scope := yg.widget_create(&f.host, "scope")
+	scope.rect = {0, 0, 600, 200}
+	yg.widget_add_child(f.root, scope)
+	field := controls.button(&f.host, scope, {rect = {0, 100, 40, 30}})
+	w := controls.tab_control(
+		&f.host,
+		scope,
+		{
+			rect = {0, 0, 600, 0},
+			tabs = tabs[:],
+			style = style,
+			ctrl_tab = true,
+			key_scope = scope,
+		},
+	)
+	settle(&f)
+	short := controls.tab_control_tab(w, 0)
+	long := controls.tab_control_tab(w, 1)
+	testing.expect_value(t, short.rect.width, 40)
+	testing.expect(t, long.rect.width > 100)
+
+	// from a sibling of the control, around both ends
+	yg.ui_focus_widget(&f.host, field)
+	for expected in ([2]bool{true, false}) {
+		key(&f, sdl.K_TAB, .TAB, true, sdl.KMOD_LCTRL)
+		frame(&f)
+		key(&f, sdl.K_TAB, .TAB, false, sdl.KMOD_LCTRL)
+		frame(&f)
+		active := controls.tab_control_tab(w, 1).background.color
+		testing.expect_value(
+			t,
+			active == yg.Color_Role.Accent,
+			expected,
+		)
+	}
+
+	// one tab leaves the keys alone
+	one := controls.tab_control(
+		&f.host,
+		f.root,
+		{rect = {0, 250, 300, 0}, tabs = tabs[:1], ctrl_tab = true},
+	)
+	settle(&f)
+	testing.expect(t, one.key_events.inactive)
+	testing.expect(t, !scope.key_events.inactive)
+}

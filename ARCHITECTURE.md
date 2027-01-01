@@ -128,6 +128,12 @@ ES 3.0, no C code of its own.
   link no menu code.
 - A `Text_View` with `box_keys` gets the scroll keys through its
   `press_target`, even without focus.
+- Virtual list: the provider owns the item count and changes are reported by
+  `virt_list_insert/remove/update`, else all rows are rebound. Rows are
+  pooled and the size cache is bounded, so memory does not grow with the item
+  count. Its system is installed only by `widget_add_virt_list`.
+- A tab control never removes tabs; a linked switcher is synced by its system,
+  not in the view update.
 
 ## Window
 

@@ -44,6 +44,9 @@ Measured performance and size, and documents that describe the result.
 ## Context and Prerequisites
 
 - From all earlier phases. `build/size.txt` holds the size history.
+- From phase 11: the debug GL tests print `missed update` warnings for
+  `combobox`, `check` and `button`. Find out whether a `widget_update` call
+  is missing or the checker is wrong, and fix it.
 
 ## D Sources
 

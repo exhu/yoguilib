@@ -471,6 +471,9 @@ widget_destroy_components :: proc(w: ^Widget) {
 	free(w.mouse_event, allocator)
 	free(w.array, allocator)
 	free(w.scroll, allocator)
+	if w.virt_list != nil {
+		w.virt_list.ops.destroy(w)
+	}
 	free(w.debug_draw, allocator)
 	free(w.focus, allocator)
 	free(w.keyboard_event, allocator)

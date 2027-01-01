@@ -68,6 +68,7 @@ Widget :: struct {
 	mouse_event:          ^Mouse_Event,
 	array:                ^Widget_Array,
 	scroll:               ^Scrollable_Area,
+	virt_list:            ^Virt_List,
 	focus:                ^Focus,
 	keyboard_event:       ^Keyboard_Event,
 	key_events:           ^Key_Events,
