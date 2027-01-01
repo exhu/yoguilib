@@ -134,6 +134,15 @@ ES 3.0, no C code of its own.
   count. Its system is installed only by `widget_add_virt_list`.
 - A tab control never removes tabs; a linked switcher is synced by its system,
   not in the view update.
+- Dialogs are a stack on the dialog layer, only the top one visible, with its
+  system installed on first use. While open it pushes the blocking `dialog`
+  input context, closes popup menus, leaves captured mode and restores focus.
+  Esc sends `cancel`; dialogs never close themselves.
+- The file dialog reads directories on one detached thread per request.
+  Threads share only a reference-counted `Dir_Mailbox` on the heap allocator.
+  Existence checks and folder creation block the main thread.
+- `ui_destroy` disposes models before widget views, so a view's `destroy` must
+  not read a widget-owned model.
 
 ## Window
 

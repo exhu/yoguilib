@@ -71,13 +71,18 @@ ui_focused_widget :: proc(ui: ^Ui) -> ^Widget {
 	return ui_widget(ui, ui.focused)
 }
 
-// Focuses `w` so that the focus shows; does nothing if it cannot be focused
-// in the current scope.
-ui_focus_widget :: proc(ui: ^Ui, w: ^Widget, loc := #caller_location) {
+// Focuses `w`, showing the focus unless `visible` is unset; does nothing if
+// it cannot be focused in the current scope.
+ui_focus_widget :: proc(
+	ui: ^Ui,
+	w: ^Widget,
+	visible := true,
+	loc := #caller_location,
+) {
 	s := ui_require_focus_system(ui, loc)
 	focus_rebuild(s, w)
 	if i := focus_member_index(s, w); i >= 0 {
-		focus_member(s, i, true)
+		focus_member(s, i, visible)
 	}
 }
 

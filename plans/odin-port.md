@@ -36,8 +36,8 @@ tests and checks run offscreen.
 | 09 | [controls 1](odin-port-09.md)    | button to scrollbars     | done    |
 | 10 | [controls 2](odin-port-10.md)    | menus, text controls     | done    |
 | 11 | [controls 3](odin-port-11.md)    | tabs, virtual list       | done    |
-| 12 | [dialogs](odin-port-12.md)       | message and file dialogs | in_progress |
-| 13 | [video](odin-port-13.md)         | producer, video widget   | pending |
+| 12 | [dialogs](odin-port-12.md)       | message and file dialogs | done    |
+| 13 | [video](odin-port-13.md)         | producer, video widget   | in_progress |
 | 14 | [guidemo 1](odin-port-14.md)     | shell and 9 pages        | pending |
 | 15 | [guidemo 2](odin-port-15.md)     | the other 9 pages        | pending |
 | 16 | [finish](odin-port-16.md)        | benchmark, size, docs    | pending |

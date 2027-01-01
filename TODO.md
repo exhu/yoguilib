@@ -40,3 +40,9 @@
   (`yoguilib/controls/popup_menu.odin`).
 - Ctrl+C with no selection in a focused selectable text can fall through to
   an unfocused scrollable textbox's copy.
+- Check the other views' `destroy` procs for reads of widget-owned models,
+  which are already disposed then; ASan did not catch the one found in the
+  file dialog.
+- File dialog tests not covered: leaving captured mode, an `any_key` binding
+  in a dialog, nested blocking contexts, hiding the preview by the resize
+  grip, most access keys. Filter globs do not support `{a,b}` braces.
