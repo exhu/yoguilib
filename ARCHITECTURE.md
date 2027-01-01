@@ -111,6 +111,17 @@ ES 3.0, no C code of its own.
 - `core:text/edit` is not used: it moves by code points and does not keep the
   caret on grapheme boundaries.
 
+## Controls
+
+- `controls/` imports `yoguilib`: `name(ui, parent, Name_Desc)`, view state as
+  the root's `Widget_View` (do not replace it), one system per composite that
+  consumes internal events in capture. Unused controls are not linked.
+- Switcher, tooltips and the layer registry live in the core; their systems
+  are installed only by `widget_add_switcher` and `widget_add_tooltip[_layer]`.
+  `ui.layers` holds one live layer per kind.
+- A caller-owned model shared by controls must be registered first, or the
+  first widget becomes its owner.
+
 ## Window
 
 - `Window` is a plain struct; a zeroed one is safe to destroy. It initializes

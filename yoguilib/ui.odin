@@ -31,6 +31,8 @@ Ui :: struct {
 	theme:                 Theme_Model,
 	// Keyboard focus, written by the focus system.
 	focused:               Widget_Handle,
+	// Overlay layers, see `ui_layer`.
+	layers:                [Layer_Kind]Widget_Handle,
 	// Focused by keyboard or API, so that the focus shows.
 	focus_visible:         bool,
 	// The widget in captured viewport mode.

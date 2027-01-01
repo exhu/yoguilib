@@ -111,6 +111,9 @@ widget_content_size :: proc(
 	w: ^Widget,
 	r: ^render.Renderer,
 ) -> render.Point {
+	if w.switcher != nil && w.switcher.size_to_largest {
+		return largest_child_size(w)
+	}
 	if w.flex != nil {
 		if size, ok := flex_content_size(w); ok {
 			return size
@@ -149,6 +152,16 @@ widget_content_size :: proc(
 }
 
 // Bounding box of the visible in flow children including margins.
+largest_child_size :: proc(w: ^Widget) -> (size: render.Point) {
+	for child in w.children {
+		if !widget_is_out_of_flow(child) {
+			size.x = max(size.x, outer_size(child, true))
+			size.y = max(size.y, outer_size(child, false))
+		}
+	}
+	return
+}
+
 children_bounds_size :: proc(w: ^Widget) -> (size: render.Point, ok: bool) {
 	for child in w.children {
 		if child.hidden || widget_is_out_of_flow(child) {

@@ -9,6 +9,10 @@ import "render"
 // text measures as empty.
 layout_run :: proc(unclipped: []Visible_Widget, r: ^render.Renderer) {
 	#reverse for v in unclipped {
+		s := v.widget.switcher
+		if s != nil && s.size_to_largest {
+			switcher_measure_hidden(v.widget, r)
+		}
 		layout_size(v.widget, r)
 	}
 	for v in unclipped {

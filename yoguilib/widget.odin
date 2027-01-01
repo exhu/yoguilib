@@ -79,6 +79,9 @@ Widget :: struct {
 	// Enter presses it, see `widget_add_default_button`.
 	default_button:       bool,
 	view:                 ^Widget_View,
+	switcher:             ^Switcher,
+	tooltip:              ^Tooltip,
+	tooltip_layer:        ^Tooltip_Layer,
 	debug_draw:           ^Debug_Draw,
 	dirty:                bool,
 	layout_dirty:         bool,

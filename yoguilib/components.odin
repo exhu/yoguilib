@@ -483,6 +483,12 @@ widget_destroy_components :: proc(w: ^Widget) {
 	free(w.press_action, allocator)
 	free(w.state_look, allocator)
 	free(w.viewport_capture, allocator)
+	free(w.switcher, allocator)
+	if w.tooltip != nil {
+		delete(w.tooltip.text, allocator)
+		free(w.tooltip, allocator)
+	}
+	free(w.tooltip_layer, allocator)
 	widget_view_destroy(w)
 }
 

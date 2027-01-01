@@ -140,6 +140,7 @@ check:
 	$(ODIN) check $(LIB_DIR) -no-entry-point $(VET)
 	$(ODIN) check $(LIB_DIR)/image_ext -no-entry-point $(VET)
 	$(ODIN) check $(LIB_DIR)/commands -no-entry-point $(VET)
+	$(ODIN) check $(LIB_DIR)/controls -no-entry-point $(VET)
 	$(ODIN) check $(LIB_DIR)/utils -no-entry-point $(VET)
 	$(ODIN) check $(TEST_DIR) -no-entry-point $(VET)
 	$(ODIN) check $(GL_DIR) -no-entry-point $(VET)

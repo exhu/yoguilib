@@ -26,7 +26,7 @@ margins :: proc(w: ^Widget, horizontal: bool) -> [2]f32 {
 }
 
 // Size plus margins along x (`horizontal`) or y.
-@(private = "file")
+@(private)
 outer_size :: proc(w: ^Widget, horizontal: bool) -> f32 {
 	m := margins(w, horizontal)
 	return (w.rect.width if horizontal else w.rect.height) + m[0] + m[1]

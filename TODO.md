@@ -33,3 +33,6 @@
   with multiline edit.
 - The update checker and `widget_dump` do not cover the text edit and text
   view components (debug builds only).
+- A tooltip timer firing before the next render hit-tests the previous
+  frame's visible list, so a newly covering widget lets the tooltip show
+  briefly and fade out (`yoguilib/tooltip_system.odin`).
