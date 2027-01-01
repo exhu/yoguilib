@@ -79,6 +79,8 @@ write the screenshot.
 
 Under the offscreen driver SDL cannot block while waiting for events and polls
 every millisecond, so an idle program shows about 0.4 % of one core there.
+On the desktop (Wayland and XWayland) an idle helloworld uses no measurable
+CPU: 0 ticks of 10 ms and 5 context switches in 10 s.
 
 ## Size and speed
 
