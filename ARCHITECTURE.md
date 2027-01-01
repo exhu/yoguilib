@@ -72,6 +72,20 @@ ES 3.0, no C code of its own.
   threads need a thread-safe allocator.
 - Tests using SDL events or a window belong in `tests/gl`.
 
+## Widgets, layout and painting
+
+- Widgets own their components and strings (`Ui` allocator). Changes need
+  `widget_update` with the right scope; debug builds log misses.
+- A frame syncs the root to the window size, runs pre-layout, layout and
+  post-layout if layout is dirty, then renders if anything is dirty. Layout
+  also runs without a renderer.
+- `ui.visible` and `ui.unclipped` hold widget pointers; they are cleared on
+  widget teardown and reused between frames.
+- Colors are `Theme_Color`s resolved at paint time, so a theme change
+  repaints without a layout.
+- A repeated frame makes no heap allocations after warm-up (tested).
+- `examples/<name>/` may hold tests, which `make test` runs.
+
 ## Window
 
 - `Window` is a plain struct; a zeroed one is safe to destroy. It initializes
@@ -85,6 +99,8 @@ ES 3.0, no C code of its own.
 
 - Binary size: no `fmt` or formatted logging in library code outside
   `when ODIN_DEBUG`; zero value means default.
+- Do not use `slice.sort_by` or `stable_sort_by`: each adds over 100 KB to a
+  binary. Use `render.sort_small` (not stable) or an insertion sort.
 - Memory: `memcheck_begin` (`-define:YOGUILIB_TRACK_MEMORY=true`) sees Odin
   allocations only. ASan runs use `detect_leaks=0` because SDL and the GL
   driver keep memory.

@@ -31,6 +31,12 @@ System_Context :: struct {
 	window:   ^Window,
 	root:     ^Widget,
 	renderer: ^render.Renderer,
+	// The visible widgets, clipped and culled, and all not hidden ones (for
+	// layout); of the last pipeline pass.
+	visible:  []Visible_Widget,
+	unclipped: []Visible_Widget,
+	// Set by a pre layout system which changed the tree.
+	unclipped_dirty: bool,
 }
 
 // The callbacks of a widget system; any of them may be nil.

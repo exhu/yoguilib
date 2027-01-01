@@ -118,6 +118,11 @@ test:
 	@mkdir -p $(BUILD)/test
 	$(call RUN_TEST,$(TEST_DIR),unit,$(TESTS))
 	$(call RUN_TEST,$(GL_DIR),gl,$(GLTESTS))
+	@set -e; for p in $(EXAMPLES); do \
+		$(ODIN) build examples/$$p $(VET) $(TESTS) \
+			-out:$(BUILD)/test/$$p; \
+		$(OFFSCREEN) $(TEST_TIMEOUT) $(BUILD)/test/$$p; \
+	done
 
 test-asan:
 	@mkdir -p $(BUILD)/test
@@ -125,6 +130,11 @@ test-asan:
 		-sanitize:address,$(ASAN_ENV))
 	$(call RUN_TEST,$(GL_DIR),gl-asan,$(GLTESTS) -debug \
 		-sanitize:address,$(ASAN_ENV))
+	@set -e; for p in $(EXAMPLES); do \
+		$(ODIN) build examples/$$p $(VET) $(TESTS) -debug \
+			-sanitize:address -out:$(BUILD)/test/$$p-asan; \
+		$(OFFSCREEN) $(ASAN_ENV) $(TEST_TIMEOUT) $(BUILD)/test/$$p-asan; \
+	done
 
 check:
 	$(ODIN) check $(LIB_DIR) -no-entry-point $(VET)

@@ -59,6 +59,10 @@ ui_run :: proc(ui: ^Ui) -> bool {
 			return false
 		}
 		ui_sync_window_metrics(ui)
+		// a new window has nothing drawn yet
+		if root := ui_root(ui); root != nil {
+			widget_update(root, .All)
+		}
 	}
 
 	bus_bind_main_thread(&ui.bus)
@@ -485,8 +489,13 @@ ui_present :: proc(ui: ^Ui, step: ^Loop_Step) {
 	if step.pipeline_pass ||
 	   (root != nil &&
 			   (widget_is_tree_dirty(root) ||
-					   widget_is_tree_layout_dirty(root))) {
+					   widget_is_tree_layout_dirty(root) ||
+					   ui.painted_theme != model_version(&ui.theme))) {
 		swapped = pipeline_update_and_render(ui)
+	} else {
+		when ODIN_DEBUG {
+			pipeline_check_missed_updates(ui)
+		}
 	}
 	if step.frame_ran {
 		waits :=

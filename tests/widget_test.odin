@@ -63,7 +63,7 @@ test_widget_dirty_flags :: proc(t: ^testing.T) {
 	clean(root)
 	yg.widget_update(leaf, .Content)
 	testing.expect(t, dirty(root) && !layout(root))
-	leaf.auto_sized = true
+	yg.widget_add_size(leaf, {})
 	yg.widget_update(leaf, .Content)
 	testing.expect(t, layout(root) && mid.layout_dirty)
 

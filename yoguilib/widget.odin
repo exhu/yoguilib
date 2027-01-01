@@ -5,6 +5,8 @@ package yoguilib
 
 import hm "core:container/handle_map"
 
+import "render"
+
 // The zero value is no widget.
 Widget_Handle :: distinct hm.Handle64
 
@@ -36,11 +38,33 @@ Widget :: struct {
 	// Nearest ancestor which is a view.
 	parent_view:          ^Widget,
 	children:             [dynamic]^Widget,
+	// Relative to the parent; written by layout.
+	rect:                 render.Rect,
+	// Moves the drawn contents without affecting layout or hit tests.
+	content_offset:       render.Point,
 	hidden:               bool,
+	// A widget is enabled only if this is unset on it and all ancestors.
 	input_disabled:       bool,
-	// Its size follows its content.
-	auto_sized:           bool,
+	// Takes part in pointer hit tests and blocks the widgets behind it.
+	handle_input:         bool,
+	// Draw text and custom content outside the content rect too.
+	unclipped_contents:   bool,
+	clip_children:        bool,
 	is_view:              bool,
+	// Components, see `widget_add_*`; nil when absent.
+	size:                 ^Size,
+	flex:                 ^Flex_Container,
+	anchor:               ^Anchor,
+	attach_id:            ^Attach_Id,
+	attached_to:          ^Attached_To,
+	background:           ^Background,
+	border:               ^Border,
+	text:                 ^Text_Label,
+	access_key:           ^Access_Key,
+	icon:                 ^Icon,
+	custom_draw:          ^Custom_Draw,
+	mouse_event:          ^Mouse_Event,
+	array:                ^Widget_Array,
 	dirty:                bool,
 	layout_dirty:         bool,
 	// Set when it or a descendant is dirty.
@@ -135,7 +159,7 @@ widget_update :: proc(w: ^Widget, scope: Widget_Update_Scope) {
 		widget_mark_dirty(w)
 	case .Content:
 		widget_mark_dirty(w)
-		if w.auto_sized {
+		if widget_has_auto_sizing(w) {
 			widget_mark_layout(w)
 		}
 	case .Layout:
@@ -214,6 +238,16 @@ widget_find :: proc(w: ^Widget, name: string) -> ^Widget {
 	return nil
 }
 
+// False if it or an ancestor has its input disabled.
+widget_is_enabled :: proc(w: ^Widget) -> bool {
+	for p := w; p != nil; p = p.parent {
+		if p.input_disabled {
+			return false
+		}
+	}
+	return true
+}
+
 // Releases the widget and its subtree. Its handle dies at once; the teardown,
 // children first, happens when no callback is running.
 ui_release_widget :: proc(ui: ^Ui, w: ^Widget) {
@@ -253,11 +287,18 @@ widget_teardown :: proc(ui: ^Ui, w: ^Widget) {
 	if w.parent != nil {
 		widget_detach(w)
 	}
-	widget_free(ui, w)
+	// they refer to widgets by pointer
+	clear(&ui.visible)
+	clear(&ui.unclipped)
+	when ODIN_DEBUG {
+		update_checker_remove(&ui.checker, w.handle)
+	}
+	widget_destroy(ui, w)
 }
 
-// Frees one widget without telling anybody.
-widget_free :: proc(ui: ^Ui, w: ^Widget) {
+// Frees one widget and its components without telling anybody.
+widget_destroy :: proc(ui: ^Ui, w: ^Widget) {
+	widget_destroy_components(w)
 	hm.remove(&ui.widgets, w.handle)
 	delete(w.children)
 	free(w, ui.allocator)

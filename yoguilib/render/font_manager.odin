@@ -7,7 +7,6 @@ package render
 
 import "base:runtime"
 import "core:math"
-import "core:slice"
 import "core:strings"
 
 Font_Face :: struct {
@@ -311,7 +310,7 @@ font_manager_make_room :: proc(m: ^Font_Manager, scaled: bool) {
 	if len(candidates) < limit {
 		return
 	}
-	slice.sort_by(candidates[:], proc(a, b: Candidate) -> bool {
+	sort_small(candidates[:], proc(a, b: Candidate) -> bool {
 		return a.last_use < b.last_use
 	})
 	for c in candidates[:limit / 4] {

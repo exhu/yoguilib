@@ -268,7 +268,8 @@ test_dispatch_order :: proc(t: ^testing.T) {
 	yg.ui_register_system(&ui, &bubble)
 	yg.ui_register_system(&ui, &late_capture)
 	yg.ui_register_system(&ui, &late_capture)
-	testing.expect_value(t, len(ui.systems), 3)
+	// after the three built in systems
+	testing.expect_value(t, len(ui.systems), 6)
 	older, newer: Probe
 	probe_init(&older, "older", &log)
 	probe_init(&newer, "newer", &log)

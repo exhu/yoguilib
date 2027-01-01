@@ -28,6 +28,20 @@ Ui :: struct {
 	// System models.
 	settings:              Ui_Settings_Model,
 	window_metrics:        Window_Metrics_Model,
+	theme:                 Theme_Model,
+	// Built-in widget systems.
+	layout_system:         Widget_System,
+	painter:               Painter_System,
+	input_system:          Input_System,
+	// Of the last pipeline pass, for painting and hit tests.
+	visible:               [dynamic]Visible_Widget,
+	unclipped:             [dynamic]Visible_Widget,
+	// Theme version of the last painted frame.
+	painted_theme:         u64,
+	// Saved after the next rendered frame; owned.
+	screenshot_path:       string,
+	// Debug builds: finds changes without `widget_update`.
+	checker:               Update_Checker,
 	// Zero when headless or before `ui_run`.
 	window:                Window,
 	// Of the window `ui_run` opens; no window when the size is 0.
@@ -79,6 +93,9 @@ ui_init_headless :: proc(
 	frame_clock_init(&ui.frames, allocator, loc)
 	ui.controllers = make([dynamic]^Controller, 0, 4, allocator, loc)
 	ui.systems = make([dynamic]^Widget_System, 0, 32, allocator, loc)
+	ui.visible = make([dynamic]Visible_Widget, allocator, loc)
+	ui.unclipped = make([dynamic]Visible_Widget, allocator, loc)
+	update_checker_init(&ui.checker, allocator, loc)
 	ui.released = make([dynamic]^Widget, 0, 0, allocator, loc)
 	ui.dead_controllers = make([dynamic]^Controller, 0, 0, allocator, loc)
 	ui.dead_systems = make([dynamic]^Widget_System, 0, 0, allocator, loc)
@@ -101,6 +118,19 @@ ui_init_headless :: proc(
 		model_destroy_none,
 		loc = loc,
 	)
+	model_register_system(
+		&ui.models,
+		&ui.theme,
+		model_destroy_none,
+		loc = loc,
+	)
+
+	layout_system_init(&ui.layout_system)
+	painter_system_init(&ui.painter)
+	input_system_init(&ui.input_system)
+	ui_register_system(ui, &ui.layout_system, loc)
+	ui_register_system(ui, &ui.painter, loc)
+	ui_register_system(ui, &ui.input_system, loc)
 }
 
 // Pops the controllers, disposes the models, destroys the systems and frees
@@ -113,7 +143,7 @@ ui_destroy :: proc(ui: ^Ui) {
 	}
 	it := hm.iterator_make(&ui.widgets)
 	for slot, _ in hm.iterate(&it) {
-		widget_free(ui, slot.widget)
+		widget_destroy(ui, slot.widget)
 	}
 	hm.dynamic_destroy(&ui.widgets)
 	model_store_destroy(&ui.models)
@@ -127,6 +157,10 @@ ui_destroy :: proc(ui: ^Ui) {
 	delete(ui.dead_controllers)
 	delete(ui.dead_systems)
 	delete(ui.title, ui.allocator)
+	delete(ui.screenshot_path, ui.allocator)
+	delete(ui.visible)
+	delete(ui.unclipped)
+	update_checker_destroy(&ui.checker)
 	ui^ = {}
 }
 
@@ -143,6 +177,17 @@ ui_request_quit :: proc(ui: ^Ui) {
 // Runs the `.Update` systems in the next flush, without waking controllers.
 ui_request_system_update :: proc(ui: ^Ui) {
 	ui.pending_system_update = true
+}
+
+// Saves the next rendered frame as a PNG file at `path`. Does not cause a
+// frame by itself.
+ui_request_screenshot :: proc(
+	ui: ^Ui,
+	path: string,
+	loc := #caller_location,
+) {
+	delete(ui.screenshot_path, ui.allocator)
+	ui.screenshot_path = strings.clone(path, ui.allocator, loc)
 }
 
 // Replaces the clock of timers and frames.

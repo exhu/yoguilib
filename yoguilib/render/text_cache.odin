@@ -13,7 +13,6 @@
 package render
 
 import "base:runtime"
-import "core:slice"
 import "core:strings"
 import sdl "vendor:sdl3"
 
@@ -348,7 +347,7 @@ text_cache_compact :: proc(tc: ^Text_Cache) {
 	for _, &entry in tc.entries {
 		append(&runs, &entry.run)
 	}
-	slice.sort_by(runs[:], proc(a, b: ^Text_Run) -> bool {
+	sort_small(runs[:], proc(a, b: ^Text_Run) -> bool {
 		return a.offset < b.offset
 	})
 	end := 0
@@ -408,7 +407,7 @@ text_cache_evict :: proc(tc: ^Text_Cache) {
 		tc.no_stale = true
 		return
 	}
-	slice.sort_by(candidates[:], proc(a, b: Candidate) -> bool {
+	sort_small(candidates[:], proc(a, b: Candidate) -> bool {
 		return a.last_use < b.last_use
 	})
 	count := min(max(1, tc.max_entries / 4), len(candidates))
