@@ -38,8 +38,8 @@ tests and checks run offscreen.
 | 11 | [controls 3](odin-port-11.md)    | tabs, virtual list       | done    |
 | 12 | [dialogs](odin-port-12.md)       | message and file dialogs | done    |
 | 13 | [video](odin-port-13.md)         | producer, video widget   | done    |
-| 14 | [guidemo 1](odin-port-14.md)     | shell and 9 pages        | in_progress |
-| 15 | [guidemo 2](odin-port-15.md)     | the other 9 pages        | pending |
+| 14 | [guidemo 1](odin-port-14.md)     | shell and 9 pages        | done    |
+| 15 | [guidemo 2](odin-port-15.md)     | the other 9 pages        | in_progress |
 | 16 | [finish](odin-port-16.md)        | benchmark, size, docs    | pending |
 
 Phase 05 touches only `yoguilib/` and its tests, phases 03 and 04 only

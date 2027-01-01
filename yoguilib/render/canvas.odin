@@ -260,6 +260,10 @@ canvas_scale :: proc(cv: ^Canvas, factor: Point) {
 	}
 }
 
+canvas_current_transform :: proc(cv: ^Canvas) -> Transform2d {
+	return cv.state.transform
+}
+
 canvas_reset_transform :: proc(cv: ^Canvas) {
 	cv.state.transform = TRANSFORM_IDENTITY
 }

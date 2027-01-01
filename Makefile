@@ -25,7 +25,7 @@ ODIN    ?= odin
 ODINFMT ?= odinfmt
 BUILD   ?= build
 
-EXAMPLES := helloworld
+EXAMPLES := helloworld guidemo
 PROGRAMS := $(EXAMPLES)
 
 LIB_DIR  := yoguilib
@@ -62,6 +62,24 @@ TEST_TIMEOUT  := timeout -k 5 120
 SMOKE_TIMEOUT := timeout -k 5 30
 SMOKE_ARGS    := --quit-after 300
 
+# The smoke run of a program; $(1) = environment, $(2) = binary,
+# $(3) = directory for images.
+SMOKE_RUN = $(1) $(SMOKE_TIMEOUT) $(2) $(SMOKE_ARGS)
+
+# guidemo renders every page into <directory>/<page>.png and quits. An image
+# which is not newer than the binary is from an earlier run and fails.
+GUIDEMO_PAGES := layout textlabel button button_system tabcontrol \
+	scrollbars knob simple_button canvas
+define SMOKE_guidemo
+@mkdir -p $(3)
+@set -e; for page in $(GUIDEMO_PAGES); do \
+	echo "$(2) --page $$page --screenshot $(3)/$$page.png"; \
+	$(1) $(SMOKE_TIMEOUT) $(2) --page $$page \
+		--screenshot $(3)/$$page.png; \
+	test $(3)/$$page.png -nt $(2); \
+done
+endef
+
 ODIN_FILES = $(shell find . -name '*.odin' -not -path './$(BUILD)/*')
 
 .DEFAULT_GOAL := debug
@@ -94,10 +112,11 @@ asan-$(1):
 	@mkdir -p $(BUILD)/asan
 	$(ODIN) build $(2) $(VET) $(ASAN) -out:$(BUILD)/asan/$(1)
 smoke-$(1): debug-$(1)
-	$(OFFSCREEN) $(SMOKE_TIMEOUT) $(BUILD)/debug/$(1) $(SMOKE_ARGS)
+	$$(call $(if $(filter guidemo,$(1)),SMOKE_guidemo,SMOKE_RUN),\
+$$(OFFSCREEN),$$(BUILD)/debug/$(1),$$(BUILD)/smoke)
 smoke-asan-$(1): asan-$(1)
-	$(OFFSCREEN) $(ASAN_ENV) $(SMOKE_TIMEOUT) $(BUILD)/asan/$(1) \
-		$(SMOKE_ARGS)
+	$$(call $(if $(filter guidemo,$(1)),SMOKE_guidemo,SMOKE_RUN),\
+$$(OFFSCREEN) $$(ASAN_ENV),$$(BUILD)/asan/$(1),$$(BUILD)/smoke/asan)
 run-$(1): release-$(1)
 	$(BUILD)/release/$(1) $(ARGS)
 run-debug-$(1): debug-$(1)

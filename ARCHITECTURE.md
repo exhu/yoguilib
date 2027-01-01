@@ -156,6 +156,12 @@ ES 3.0, no C code of its own.
   timers and uploads once per stream in the render phase; painter and teardown
   reach it through `ops`, so it is not linked when unused.
 
+## guidemo
+
+- One `Page` array drives the tabs, build and destroy. Each page state is its
+  own controller, freed after the `Ui`. The shimmer system is the example of a
+  user widget system.
+
 ## Window
 
 - `Window` is a plain struct; a zeroed one is safe to destroy. It initializes
@@ -171,6 +177,8 @@ ES 3.0, no C code of its own.
   `when ODIN_DEBUG`; zero value means default.
 - Do not use `slice.sort_by` or `stable_sort_by`: each adds over 100 KB to a
   binary. Use `render.sort_small` (not stable) or an insertion sort.
+- Library code must not call `commands.bind_defaults`: it links the JSON
+  parser into every program using it.
 - Memory: `memcheck_begin` (`-define:YOGUILIB_TRACK_MEMORY=true`) sees Odin
   allocations only. ASan runs use `detect_leaks=0` because SDL and the GL
   driver keep memory.

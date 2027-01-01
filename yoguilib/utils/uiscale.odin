@@ -4,6 +4,8 @@ package utils
 // Ctrl+= (or Ctrl++) enlarges, Ctrl+- shrinks and Ctrl+0 resets. Saving the
 // setting is up to the application.
 
+import "base:runtime"
+
 import yg ".."
 import "../commands"
 
@@ -63,24 +65,6 @@ ui_scale_step :: proc(percent, direction: int) -> int {
 	return MIN_UI_SCALE
 }
 
-@(private = "file")
-DEFAULT_BINDINGS :: `{"bindings": {
-  "yguilib.uiscale.up": [
-    {"key": "Ctrl+=", "context": "global", "repeat": true},
-    {"key": "Ctrl+Shift+=", "context": "global", "repeat": true},
-    {"key": "Ctrl++", "context": "global", "repeat": true},
-    {"key": "Ctrl+Keypad +", "context": "global", "repeat": true}
-  ],
-  "yguilib.uiscale.down": [
-    {"key": "Ctrl+-", "context": "global", "repeat": true},
-    {"key": "Ctrl+Keypad -", "context": "global", "repeat": true}
-  ],
-  "yguilib.uiscale.reset": [
-    {"key": "Ctrl+0", "context": "global"},
-    {"key": "Ctrl+Keypad 0", "context": "global"}
-  ]
-}}`
-
 // Registers the commands and, while none has a binding, their default keys.
 // For using the commands before the controller is pushed; again is harmless.
 ui_scale_register_commands :: proc(
@@ -104,10 +88,47 @@ ui_scale_register_commands :: proc(
 	if len(commands.bindings(reg, set.up.id)) == 0 &&
 	   len(commands.bindings(reg, set.down.id)) == 0 &&
 	   len(commands.bindings(reg, set.reset.id)) == 0 {
-		bound := commands.bind_defaults(reg, DEFAULT_BINDINGS)
-		assert(bound.skipped == 0, "invalid default key bindings", loc)
+		// not `bind_defaults`: that links the JSON parser into every program
+		bind_default_keys(reg, set, loc)
 	}
 	return
+}
+
+@(private = "file")
+bind_default_keys :: proc(
+	reg: ^commands.Registry,
+	set: Ui_Scale_Commands,
+	loc: runtime.Source_Code_Location,
+) {
+	// as the JSON form of the bindings writes them
+	keys := [?]struct {
+		command: commands.Command,
+		name:    string,
+		repeat:  bool,
+	} {
+		{set.up, "Ctrl+=", true},
+		{set.up, "Ctrl+Shift+=", true},
+		{set.up, "Ctrl++", true},
+		{set.up, "Ctrl+Keypad +", true},
+		{set.down, "Ctrl+-", true},
+		{set.down, "Ctrl+Keypad -", true},
+		{set.reset, "Ctrl+0", false},
+		{set.reset, "Ctrl+Keypad 0", false},
+	}
+	for k in keys {
+		chord, ok := yg.key_chord_from_name(k.name)
+		assert(ok, "invalid default key binding", loc)
+		commands.bind(
+			reg,
+			{
+				trigger = chord,
+				command = k.command.id,
+				context_name = yg.GLOBAL_INPUT_CONTEXT,
+				repeat = k.repeat,
+			},
+			loc,
+		)
+	}
 }
 
 // Applies `percent` (0 is the default) and pushes the controller, which the

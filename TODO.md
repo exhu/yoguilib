@@ -54,3 +54,8 @@
 - Under `-sanitize:thread`, running all video tests together makes 4 timing
   assertions fail (thread joins take about 12 s); cause unknown. One race is
   reported inside SDL3's own hashtable.
+- `Widget` has no slot for user components, so a custom system keeps its own
+  list keyed by `Widget_Handle` (see `examples/guidemo/shimmer_system.odin`).
+- Unfocused key bindings cannot be tested headless.
+- `scrollbar_model_set` commits by itself, so calling it inside an open
+  `model_edit` asserts.

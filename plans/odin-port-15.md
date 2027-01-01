@@ -50,6 +50,14 @@ guidemo has all 18 pages of the D version and is compared with it.
   D; until phase 15, layout). `--screenshot <png>` saves the first settled
   frame and quits. `--quit-after <ms>` quits.
 - From phase 14: page table, shell, smoke runs.
+- From phase 14: only 10 page keys and commands exist (`page1`..`page10`), so
+  check what D does for the other pages. Release GPU resources in the page
+  controller's `on_pop`. Call `widget_switcher_sync` after filling a switcher.
+- Defects seen in the phase 14 screenshots, to settle in the comparison (fix
+  those D does not have): truncated header tabs and captions ("Fixed (120...",
+  "Reset..."); push button captions above vertical center; on the layout page
+  Box E overflows its card and the OUT-OF-FLOW badge overlaps the flex title;
+  canvas "maxWidth 60 squeezed" is unreadably small.
 
 ## D Sources
 

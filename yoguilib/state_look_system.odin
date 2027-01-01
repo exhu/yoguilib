@@ -68,6 +68,21 @@ widget_set_rest_colors :: proc(
 	show_rest_colors(w)
 }
 
+// Sets the hovered background of `w`, which has a `State_Look`, and shows it
+// at once as far as `w` is hovered. For effects which animate the color.
+widget_set_hover_bg :: proc(
+	w: ^Widget,
+	color: Theme_Color,
+	loc := #caller_location,
+) {
+	assert(w.state_look != nil, "widget has no state look", loc)
+	look := w.state_look
+	look.style.hovered.bg = color
+	if look.hover_progress > 0 && widget_is_enabled(w) {
+		show_animated(w, w.ui.theme.kind)
+	}
+}
+
 @(private = "file")
 rest_colors :: proc(look: ^State_Look, enabled: bool) -> Widget_Colors {
 	switch {

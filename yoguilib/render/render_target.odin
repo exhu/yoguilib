@@ -44,6 +44,10 @@ render_target_is_valid :: proc(rt: Render_Target) -> bool {
 // Safe on a zeroed target and to call more than once.
 render_target_destroy :: proc(rt: ^Render_Target) {
 	assert(!rt.active, "destroy of an active render target")
+	// also without a GL context, which a headless application has not
+	if rt.resolve_fbo == 0 && rt.msaa_fbo == 0 && rt.texture.id == 0 {
+		return
+	}
 	gl.DeleteFramebuffers(1, &rt.resolve_fbo)
 	gl.DeleteFramebuffers(1, &rt.msaa_fbo)
 	texture_delete(&rt.texture.id)
