@@ -47,6 +47,8 @@ reading.
 
 - From phase 07: blocking input contexts. From phases 09 to 11: layers,
   buttons, checkbox, combobox, text input, virtual list, resize grip.
+- Left over from phase 07: dialog code must push `DIALOG_INPUT_CONTEXT`;
+  focus and activation know about dialogs only through `modal_root`.
 
 ## D Sources
 

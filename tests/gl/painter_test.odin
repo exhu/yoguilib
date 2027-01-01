@@ -552,17 +552,18 @@ test_pipeline_mouse_down :: proc(t: ^testing.T) {
 	testing.expect_value(t, seen.count, 1)
 	testing.expect(t, seen.widget == button.handle)
 	press(&f.ui, 100, 100)
+	// every button sends `mouse_down`
 	press(&f.ui, 20, 20, 3)
-	testing.expect_value(t, seen.count, 1)
+	testing.expect_value(t, seen.count, 2)
 	// disabled with its parent
 	yg.widget_update_input_enabled(f.root, false)
 	press(&f.ui, 20, 20)
-	testing.expect_value(t, seen.count, 1)
+	testing.expect_value(t, seen.count, 2)
 	yg.widget_update_input_enabled(f.root, true)
 	// a widget in front takes the press
 	cover := yg.widget_make(&f.ui, f.root, {rect = {0, 0, 100, 100}})
 	cover.handle_input = true
 	paint(t, &f)
 	press(&f.ui, 20, 20)
-	testing.expect_value(t, seen.count, 1)
+	testing.expect_value(t, seen.count, 2)
 }

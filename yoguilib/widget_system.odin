@@ -2,6 +2,8 @@ package yoguilib
 
 // Widget systems implement generic widget behavior for the whole tree.
 
+import "base:runtime"
+
 import "render"
 
 System_Phase :: enum u8 {
@@ -103,6 +105,26 @@ Widget_System :: struct {
 	ui:               ^Ui,
 	// Registration number; 0 when not registered.
 	serial:           u32,
+	// Of a system installed on demand, see `system_free`.
+	allocator:        runtime.Allocator,
+}
+
+// The `destroy` of a system allocated with `allocator`.
+system_free :: proc(s: ^Widget_System) {
+	free(s.data, s.allocator)
+}
+
+// The registered system with these procs, or nil.
+ui_find_system :: proc(
+	ui: ^Ui,
+	procs: ^Widget_System_Procs,
+) -> ^Widget_System {
+	for s in ui.systems {
+		if s.procs == procs {
+			return s
+		}
+	}
+	return nil
 }
 
 system_start_timer :: proc(

@@ -19,3 +19,9 @@
   them (`yoguilib/ui.odin`). Postponed: one run per `Ui` is the normal use.
 - Untested: gamepad open and close, finger events (needs a touch device),
   SDL events injected through `ui_run`, the Wayland/X11 pinch branch.
+- Input behaviour edge cases from the D tests have no Odin test: theme switch
+  during a state look fade, attach and scroll edge cases, focus ring drawing,
+  screenshot name collisions (`tests/gl/input_test.odin`). Postponed: the
+  main behaviour of each system is covered.
+- Cursor capture, lock, warp and system cursors only ran offscreen; check
+  them against a real pointer.

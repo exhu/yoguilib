@@ -31,8 +31,8 @@ tests and checks run offscreen.
 | 04 | [canvas](odin-port-04.md)        | paths, clips, shadows    | done    |
 | 05 | [core](odin-port-05.md)          | events, models, loop     | done    |
 | 06 | [widgets](odin-port-06.md)       | layout, paint, example   | done    |
-| 07 | [input](odin-port-07.md)         | focus, press, commands   | in_progress |
-| 08 | [text edit](odin-port-08.md)     | editing, selection       | pending |
+| 07 | [input](odin-port-07.md)         | focus, press, commands   | done    |
+| 08 | [text edit](odin-port-08.md)     | editing, selection       | in_progress |
 | 09 | [controls 1](odin-port-09.md)    | button to scrollbars     | pending |
 | 10 | [controls 2](odin-port-10.md)    | menus, text controls     | pending |
 | 11 | [controls 3](odin-port-11.md)    | tabs, virtual list       | pending |

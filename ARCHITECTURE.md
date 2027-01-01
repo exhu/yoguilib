@@ -86,6 +86,19 @@ ES 3.0, no C code of its own.
 - A repeated frame makes no heap allocations after warm-up (tested).
 - `examples/<name>/` may hold tests, which `make test` runs.
 
+## Input and optional systems
+
+- `commands/` and `utils/` import `yoguilib`; `yoguilib` imports neither.
+- Only layout, painter and input are built in. Other widget systems are
+  installed by `widget_add_*` or `ui_require_*` procs and nothing else may
+  refer to their proc tables, so unused ones are not linked.
+- Systems keep widgets as handles. Pointers in focus and visible lists are
+  only valid for the current event or pass.
+- Input and focus systems do not consume input events. Widget view events go
+  through `ui_pass_view_event`, which applies view renames.
+- A `Widget_View` never moves once added: model watches point at it.
+- The command registry is itself a widget system, freed with the `Ui`.
+
 ## Window
 
 - `Window` is a plain struct; a zeroed one is safe to destroy. It initializes

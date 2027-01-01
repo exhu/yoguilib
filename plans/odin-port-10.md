@@ -48,6 +48,8 @@ Popup menus and the controls that open them or edit and show text.
 - Text input and popup menu use each other (the context menu); in one package
   this is no problem. The menu must stay optional, so that a text input
   without one does not link the menu code.
+- Left over from phase 07: the access key system does not yet stand down
+  while a popup menu is open; add that check with the popup menu.
 
 ## D Sources
 

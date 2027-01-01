@@ -58,6 +58,9 @@ ui_run :: proc(ui: ^Ui) -> bool {
 		) {
 			return false
 		}
+		if ui.units_scaling > 0 {
+			window_set_units_scaling(&ui.window, ui.units_scaling)
+		}
 		ui_sync_window_metrics(ui)
 		// a new window has nothing drawn yet
 		if root := ui_root(ui); root != nil {
@@ -187,6 +190,7 @@ ui_shut_down :: proc(ui: ^Ui) {
 			}
 		}
 	}
+	ui_destroy_cursors(ui)
 	if ui.window.handle != nil {
 		window_destroy(&ui.window)
 	}

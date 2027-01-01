@@ -29,6 +29,18 @@ Ui :: struct {
 	settings:              Ui_Settings_Model,
 	window_metrics:        Window_Metrics_Model,
 	theme:                 Theme_Model,
+	// Keyboard focus, written by the focus system.
+	focused:               Widget_Handle,
+	// Focused by keyboard or API, so that the focus shows.
+	focus_visible:         bool,
+	// The widget in captured viewport mode.
+	captured:              Widget_Handle,
+	// Set by the press system; the input and key systems report to it.
+	press:                 ^Press_Hooks,
+	input_contexts:        Input_Contexts,
+	input_state:           Input_State_Model,
+	cursor:                System_Cursor,
+	cursors:               [System_Cursor]^sdl.Cursor,
 	// Built-in widget systems.
 	layout_system:         Widget_System,
 	painter:               Painter_System,
@@ -50,6 +62,8 @@ Ui :: struct {
 	initial_height:        int,
 	sdl_input:             Sdl_Input,
 	fullscreen:            bool,
+	// Of the application, see `ui_set_units_scaling`; 0 is 1.
+	units_scaling:         f32,
 	// Keyboard, mouse and gamepad events skip the controllers (a modal
 	// dialog).
 	input_blocked:         bool,
@@ -124,10 +138,17 @@ ui_init_headless :: proc(
 		model_destroy_none,
 		loc = loc,
 	)
+	input_contexts_init(&ui.input_contexts)
+	model_register_system(
+		&ui.models,
+		&ui.input_state,
+		model_destroy_none,
+		loc = loc,
+	)
 
 	layout_system_init(&ui.layout_system)
 	painter_system_init(&ui.painter)
-	input_system_init(&ui.input_system)
+	input_system_init(&ui.input_system, allocator)
 	ui_register_system(ui, &ui.layout_system, loc)
 	ui_register_system(ui, &ui.painter, loc)
 	ui_register_system(ui, &ui.input_system, loc)
@@ -151,6 +172,7 @@ ui_destroy :: proc(ui: ^Ui) {
 	bus_destroy(&ui.bus)
 	timer_service_destroy(&ui.timers)
 	frame_clock_destroy(&ui.frames)
+	ui_destroy_cursors(ui)
 	delete(ui.controllers)
 	delete(ui.systems)
 	delete(ui.released)
@@ -223,6 +245,26 @@ ui_set_fullscreen :: proc(ui: ^Ui, enabled: bool) {
 		sdl.SetWindowFullscreen(ui.window.handle, enabled)
 	}
 	ui_sync_window_metrics(ui)
+}
+
+// Scales the UI on top of the display scaling, also of a window opened
+// later.
+ui_set_units_scaling :: proc(ui: ^Ui, scaling: f32) {
+	ui.units_scaling = scaling
+	if ui.window.handle == nil {
+		return
+	}
+	window_set_units_scaling(&ui.window, scaling)
+	// relayouts as a display scale change does (window id 0: the main one)
+	ui_send_event(
+		ui,
+		{
+			data = Window_Data {
+				kind = .Display_Scale_Changed,
+				scale = ui.window.display_scaling,
+			},
+		},
+	)
 }
 
 ui_sync_window_metrics :: proc(ui: ^Ui) {

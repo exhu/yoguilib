@@ -205,11 +205,25 @@ Text_Label :: struct {
 	size_cache:    Text_Size_Cache `json:"-"`,
 }
 
-// Underlines a letter of the caption.
+// What an access key does with its target.
+Access_Key_Action :: enum u8 {
+	// Focuses it (if possible) and presses it as Enter does.
+	Activate,
+	// Only focuses it, e.g. for the label of a text field.
+	Focus,
+}
+
+// The Alt+key shortcut of a control, see `widget_add_access_key`. Put
+// it on the widget whose `Text_Label` shows the key: while Alt is held, the
+// letter is underlined there.
 Access_Key :: struct {
-	// Lower case ASCII; 0 is none.
-	key:   u8,
-	shown: bool,
+	// Lower case ASCII letter or digit; 0 is none.
+	key:    u8,
+	// The key works now and Alt is held. Written by the access key system.
+	shown:  bool,
+	action: Access_Key_Action,
+	// The control; zero is the owner.
+	target: Widget_Handle,
 }
 
 // A monochrome glyph as SVG path data in a square box.
@@ -236,11 +250,6 @@ Icon :: struct {
 Custom_Draw :: struct {
 	procedure: proc(r: ^render.Renderer, w: ^Widget, data: rawptr),
 	data:      rawptr,
-}
-
-// Events sent for mouse actions on the widget; 0 is none.
-Mouse_Event :: struct {
-	mouse_down: Event_Id,
 }
 
 // Creates child widgets for a number of items.
@@ -295,6 +304,7 @@ widget_add_attached_to :: proc(
 	value: Attached_To,
 	loc := #caller_location,
 ) -> ^Attached_To {
+	ui_require_attach_system(w.ui, loc)
 	return component_set(w, &w.attached_to, value, loc)
 }
 
@@ -331,14 +341,6 @@ widget_add_text :: proc(
 		text_label_delete(w.text, allocator)
 	}
 	return component_set(w, &w.text, v, loc)
-}
-
-widget_add_access_key :: proc(
-	w: ^Widget,
-	value: Access_Key,
-	loc := #caller_location,
-) -> ^Access_Key {
-	return component_set(w, &w.access_key, value, loc)
 }
 
 widget_add_icon :: proc(
@@ -379,6 +381,7 @@ widget_add_array :: proc(
 	value: Widget_Array,
 	loc := #caller_location,
 ) -> ^Widget_Array {
+	ui_require_data_system(w.ui, loc)
 	return component_set(w, &w.array, value, loc)
 }
 
@@ -461,20 +464,20 @@ widget_destroy_components :: proc(w: ^Widget) {
 	free(w.custom_draw, allocator)
 	free(w.mouse_event, allocator)
 	free(w.array, allocator)
-}
-
-@(private = "file")
-component_set :: proc(
-	w: ^Widget,
-	slot: ^^$T,
-	value: T,
-	loc: runtime.Source_Code_Location,
-) -> ^T {
-	if slot^ == nil {
-		slot^ = new(T, w.ui.allocator, loc)
+	free(w.scroll, allocator)
+	free(w.debug_draw, allocator)
+	free(w.focus, allocator)
+	free(w.keyboard_event, allocator)
+	if w.key_events != nil {
+		delete(w.key_events.bindings, allocator)
+		free(w.key_events, allocator)
 	}
-	slot^^ = value
-	return slot^
+	free(w.press_state, allocator)
+	free(w.hover_state, allocator)
+	free(w.press_action, allocator)
+	free(w.state_look, allocator)
+	free(w.viewport_capture, allocator)
+	widget_view_destroy(w)
 }
 
 @(private = "file")
