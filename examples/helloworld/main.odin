@@ -4,10 +4,10 @@ package main
 
 import "core:os"
 import "core:strconv"
-import gl "vendor:OpenGL"
 import sdl "vendor:sdl3"
 
 import yg "../../yoguilib"
+import "../../yoguilib/render"
 
 // Frame time when `window_swap` does not wait for the display.
 FRAME_MS :: 16
@@ -52,8 +52,7 @@ run :: proc(quit_after: u64) -> bool {
 				)
 			}
 		}
-		gl.ClearColor(0.12, 0.14, 0.18, 1)
-		gl.Clear(gl.COLOR_BUFFER_BIT)
+		render.renderer_clear_frame(window.renderer, {0.12, 0.14, 0.18, 1})
 		yg.window_swap(&window)
 		if !window.vsync_on {
 			sdl.Delay(FRAME_MS)

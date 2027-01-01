@@ -5,11 +5,25 @@ ES 3.0, no C code of its own.
 
 ## Layout
 
-- `yoguilib/`: the library package; `assets/` holds fonts and shaders,
-  embedded with `#load` (`assets.odin`).
+- `yoguilib/`: the library package.
+- `yoguilib/render/`: the renderer; does not import `yoguilib`. It embeds the
+  fonts and shaders of `../assets` with `#load` (`render/assets.odin`).
+- `yoguilib/video/`: the video frame type.
+- `yoguilib/image_ext/`: the only importer of SDL3_image.
 - `tests/`: tests without GL; `tests/gl/`: tests needing a GL context, run on
   one thread.
 - `examples/<name>/`: programs, each taking `--quit-after <ms>`.
+
+## Renderer
+
+- `Window` creates and owns the `^render.Renderer`. The context must be
+  current, on the main thread.
+- Framebuffer, viewport, clear color, scissor and program are tracked and
+  never queried, so change them only through the renderer (debug builds
+  verify this at target begin and end).
+- Batches are submitted by `renderer_flush` before any state change.
+- Render target textures are premultiplied, bottom-up and borrowed; image
+  textures are straight alpha and top-down.
 
 ## Window
 

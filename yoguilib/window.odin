@@ -11,6 +11,8 @@ import "core:strings"
 import gl "vendor:OpenGL"
 import sdl "vendor:sdl3"
 
+import "render"
+
 Window :: struct {
 	handle:          ^sdl.Window,
 	gl_context:      sdl.GLContext,
@@ -27,6 +29,8 @@ Window :: struct {
 	units_scaling:   f32,
 	// True if `window_swap` waits for the display.
 	vsync_on:        bool,
+	// Draws into this window. Nil before `window_init` and after destroy.
+	renderer:        ^render.Renderer,
 }
 
 @(private = "file")
@@ -34,13 +38,16 @@ WINDOW_FLAGS :: sdl.WindowFlags{.OPENGL, .RESIZABLE, .HIGH_PIXEL_DENSITY}
 
 // Opens a window of `width` x `height` window coordinates, makes its GL
 // context current and shows `clear_color` until the first frame. Initializes
-// the SDL video subsystem. On failure logs the reason, leaves `window` zeroed
-// and returns false. Main thread only.
+// the SDL video subsystem. The renderer is allocated with `allocator`. On
+// failure logs the reason, leaves `window` zeroed and returns false. Main
+// thread only.
 window_init :: proc(
 	window: ^Window,
 	title: string,
 	width, height: int,
 	clear_color := [4]f32{0, 0, 0, 1},
+	allocator := context.allocator,
+	loc := #caller_location,
 ) -> bool {
 	assert(width > 0 && height > 0, "window dimensions must be > 0")
 	window^ = {
@@ -61,15 +68,19 @@ window_init :: proc(
 	sdl.GL_MakeCurrent(window.handle, window.gl_context)
 	window.vsync_on = sdl.GL_SetSwapInterval(1)
 	gl.load_gles_up_to(3, 0, sdl.gl_set_proc_address)
-
-	scale := sdl.GetWindowDisplayScale(window.handle)
-	if scale > 0 {
-		window.display_scaling = scale
+	window.renderer = render.renderer_create(0, 0, 1, allocator, loc)
+	if window.renderer == nil {
+		window_destroy(window)
+		return false
 	}
+
+	window_set_display_scaling(
+		window,
+		sdl.GetWindowDisplayScale(window.handle),
+	)
 	window_sync_pixel_size(window)
 
-	gl.ClearColor(clear_color.r, clear_color.g, clear_color.b, clear_color.a)
-	gl.Clear(gl.COLOR_BUFFER_BIT)
+	render.renderer_clear_frame(window.renderer, clear_color)
 	window_swap(window)
 	return true
 }
@@ -80,6 +91,10 @@ window_destroy :: proc(window: ^Window) {
 	// display_scaling is set by every `window_init` that reached SDL
 	if window.display_scaling == 0 {
 		return
+	}
+	if window.renderer != nil {
+		window_make_current(window)
+		render.renderer_destroy(window.renderer)
 	}
 	if window.gl_context != nil {
 		sdl.GL_DestroyContext(window.gl_context)
@@ -100,6 +115,9 @@ window_make_current :: proc(window: ^Window) {
 
 // Shows what was drawn since the last swap.
 window_swap :: proc(window: ^Window) {
+	if window.renderer != nil {
+		render.renderer_flush(window.renderer)
+	}
 	sdl.GL_SwapWindow(window.handle)
 }
 
@@ -126,13 +144,20 @@ window_resize :: proc(window: ^Window, width, height: int) {
 }
 
 // Takes over a new framebuffer size: sets the viewport and the logic size.
+// Not inside a render target.
 window_set_pixel_size :: proc(
 	window: ^Window,
 	pixel_width, pixel_height: int,
 ) {
 	window.pixel_width = pixel_width
 	window.pixel_height = pixel_height
-	gl.Viewport(0, 0, i32(pixel_width), i32(pixel_height))
+	if window.renderer != nil {
+		render.renderer_set_viewport(
+			window.renderer,
+			pixel_width,
+			pixel_height,
+		)
+	}
 	window_update_logic_size(window)
 }
 
@@ -140,6 +165,9 @@ window_set_pixel_size :: proc(
 window_set_display_scaling :: proc(window: ^Window, scaling: f32) {
 	if scaling > 0 && !math.is_inf(scaling) {
 		window.display_scaling = scaling
+		if window.renderer != nil {
+			render.renderer_set_display_scaling(window.renderer, scaling)
+		}
 		window_update_logic_size(window)
 	}
 }
@@ -151,6 +179,9 @@ window_set_units_scaling :: proc(window: ^Window, scaling: f32) {
 		"scaling must be finite and > 0",
 	)
 	window.units_scaling = scaling
+	if window.renderer != nil {
+		render.renderer_set_units_scaling(window.renderer, scaling)
+	}
 	window_update_logic_size(window)
 }
 
