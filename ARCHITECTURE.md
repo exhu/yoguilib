@@ -8,7 +8,8 @@ ES 3.0, no C code of its own.
 - `yoguilib/`: the library package.
 - `yoguilib/render/`: the renderer; does not import `yoguilib`. It embeds the
   fonts and shaders of `../assets` with `#load` (`render/assets.odin`).
-- `yoguilib/video/`: the video frame type.
+- `yoguilib/video/`: video frames, frame queue, producer thread and media
+  clock; no GL.
 - `yoguilib/image_ext/`: the only importer of SDL3_image.
 - `tests/`: tests without GL; `tests/gl/`: tests needing a GL context, run on
   one thread.
@@ -143,6 +144,17 @@ ES 3.0, no C code of its own.
   Existence checks and folder creation block the main thread.
 - `ui_destroy` disposes models before widget views, so a view's `destroy` must
   not read a widget-owned model.
+
+## Video
+
+- `video` is used from two threads: its allocator must be thread safe. Frames
+  are released exactly once, on either thread, often under the queue lock.
+- A queue has one consumer, a caller-owned `Video_Stream`; widgets are views
+  of it. Stop the producer, destroy the stream, then the queue.
+- The queue wake runs under the queue lock and only sends a system event.
+- The video system (priority -10, installed by `widget_add_video`) pops on
+  timers and uploads once per stream in the render phase; painter and teardown
+  reach it through `ops`, so it is not linked when unused.
 
 ## Window
 

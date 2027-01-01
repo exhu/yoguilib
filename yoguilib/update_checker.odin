@@ -30,6 +30,7 @@ Update_Group :: enum u8 {
 	Clip_Contents,
 	Input_Enabled,
 	Custom_Draw,
+	Video,
 }
 
 Update_Groups :: bit_set[Update_Group]
@@ -134,6 +135,7 @@ missed_update_describe :: proc(m: Missed_Update) -> string {
 		.Clip_Contents  = "unclipped_contents",
 		.Input_Enabled  = "input_disabled",
 		.Custom_Draw    = "custom_draw",
+		.Video          = "video",
 	}
 	scopes := [Widget_Update_Scope]string {
 		.Parent_View = "Parent_View",
@@ -422,6 +424,23 @@ widget_hashes :: proc(w: ^Widget) -> (out: [Update_Group]u64) {
 		put(&h, rawptr(d.procedure))
 		put(&h, d.data)
 		out[.Custom_Draw] = h.h
+	}
+	// the state of the stream is the video system's
+	if v := w.video; v != nil {
+		h := seed
+		put(&h, rawptr(v.stream))
+		put(&h, v.fit)
+		put(&h, v.zoom)
+		put_maybe(&h, v.center)
+		t := v.transform
+		put(&h, t.crop)
+		put(&h, t.quarter_turns)
+		put(&h, t.flip_horizontal)
+		put(&h, t.flip_vertical)
+		put(&h, t.display_size)
+		put_color(&h, v.letterbox)
+		put_color(&h, v.tint)
+		out[.Video] = h.h
 	}
 	return
 }

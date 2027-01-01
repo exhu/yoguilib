@@ -46,3 +46,11 @@
 - File dialog tests not covered: leaving captured mode, an `any_key` binding
   in a dialog, nested blocking contexts, hiding the preview by the resize
   grip, most access keys. Filter globs do not support `{a,b}` braces.
+- A video stream whose views are all released and then shown again while
+  paused stays blank until a seek or resume, as in D: the texture is freed
+  but the generation stays marked as seen (`yoguilib/video_stream.odin`).
+- `widget_dump` does not list the video component, and the update checker's
+  `.Video` group has no test.
+- Under `-sanitize:thread`, running all video tests together makes 4 timing
+  assertions fail (thread joins take about 12 s); cause unknown. One race is
+  reported inside SDL3's own hashtable.

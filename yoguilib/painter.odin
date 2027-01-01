@@ -83,6 +83,9 @@ draw_widget :: proc(p: ^Paint, w: ^Widget, abs: render.Rect) {
 	content.x += abs.x + w.content_offset.x
 	content.y += abs.y + w.content_offset.y
 
+	if w.video != nil {
+		w.video.ops.paint(w, p.r, p.kind, content)
+	}
 	if !w.unclipped_contents {
 		render.renderer_push_clip(p.r, content)
 	}

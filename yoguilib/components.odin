@@ -474,6 +474,9 @@ widget_destroy_components :: proc(w: ^Widget) {
 	if w.virt_list != nil {
 		w.virt_list.ops.destroy(w)
 	}
+	if w.video != nil {
+		w.video.ops.destroy(w)
+	}
 	free(w.debug_draw, allocator)
 	free(w.focus, allocator)
 	free(w.keyboard_event, allocator)

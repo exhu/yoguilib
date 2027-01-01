@@ -69,6 +69,7 @@ Widget :: struct {
 	array:                ^Widget_Array,
 	scroll:               ^Scrollable_Area,
 	virt_list:            ^Virt_List,
+	video:                ^Video_Surface,
 	focus:                ^Focus,
 	keyboard_event:       ^Keyboard_Event,
 	key_events:           ^Key_Events,

@@ -5,6 +5,10 @@
 // queue or a video texture takes over that duty when it accepts the frame).
 // The `release` callback must be thread-safe: it can run on the main thread
 // while the producer thread keeps decoding.
+//
+// A frame queue and a producer are used from two threads, so the allocator
+// given to them must be safe for that: the default heap allocator and the
+// tracking allocator are, arenas are not.
 package video
 
 // Pixel layout of a frame.
