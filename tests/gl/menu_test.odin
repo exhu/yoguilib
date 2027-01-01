@@ -576,6 +576,7 @@ test_combobox :: proc(t: ^testing.T) {
 	click_on(&f, box)
 	testing.expect(t, menu(&f) == nil)
 	box.input_disabled = false
+	yg.widget_update(box, .Visuals)
 	click_on(&f, box)
 	testing.expect(t, menu(&f) != nil)
 	yg.ui_release_widget(&f.host, box)

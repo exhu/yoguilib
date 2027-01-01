@@ -529,7 +529,8 @@ canvas_fill_with_rule :: proc(
 	} else {
 		// the next draw turns blending on again
 		gl.Disable(gl.BLEND)
-		color := style.(Color)
+		// `ok` form: a failing assertion would link the type printer
+		color, _ := style.(Color)
 		p := renderer_use_at(cv.r, .Color, color, renderer_logic_size(cv.r))
 		pipeline_draw(p, gl.TRIANGLES, cover[:])
 	}

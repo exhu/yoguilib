@@ -3,17 +3,46 @@
 yoguilib is an Odin port of the D library yguilib: SDL3 windows and OpenGL
 ES 3.0, no C code of its own.
 
-## Layout
+## Packages
 
-- `yoguilib/`: the library package.
-- `yoguilib/render/`: the renderer; does not import `yoguilib`. It embeds the
-  fonts and shaders of `../assets` with `#load` (`render/assets.odin`).
-- `yoguilib/video/`: video frames, frame queue, producer thread and media
-  clock; no GL.
+Imports go one way; `a -> b` means `a` imports `b`.
+
+```
+controls, utils -> commands -> yoguilib -> render -> video
+image_ext -> render
+```
+
+- `yoguilib/`: widgets, events, models, timers, systems, loop, window. One
+  package, as these import each other.
+- `yoguilib/render/`: renderer, text, canvas, images; knows no widgets. It
+  embeds the fonts and shaders of `../assets` with `#load`.
+- `yoguilib/video/`: frames, frame queue, producer thread, media clock; no GL.
+- `yoguilib/commands/`: commands, key bindings and their JSON.
+- `yoguilib/controls/`: button to file dialog.
+- `yoguilib/utils/`: debug draw, screenshot and UI scale controllers.
 - `yoguilib/image_ext/`: the only importer of SDL3_image.
+- `examples/<name>/`: programs taking `--quit-after <ms>`.
+  `benchmarks/textbench/`: quits by itself.
 - `tests/`: tests without GL; `tests/gl/`: tests needing a GL context, run on
   one thread.
-- `examples/<name>/`: programs, each taking `--quit-after <ms>`.
+
+## Ownership
+
+- An allocating proc takes or stores an allocator and passes on
+  `loc := #caller_location`. `Ui` stores its own.
+- Per step scratch is `context.temp_allocator`, freed at the end of `ui_step`.
+- `Ui` owns widgets, their components and strings, systems and the models
+  registered with it. Controllers, views and their storage belong to the
+  program and must stay in place while the `Ui` uses them.
+- Textures, render targets, video queues and streams belong to their creator.
+- Borrowed data is named where it is declared; font data and caller-owned
+  item lists are the usual cases.
+
+## Threads
+
+- Everything runs on the main thread, except the video producer, one file
+  dialog thread per directory request and threads of the program.
+- `Message_Bus` is the way into the loop from another thread.
 
 ## Renderer
 
@@ -57,9 +86,11 @@ ES 3.0, no C code of its own.
 
 ## Core
 
-- `Ui` runs headless and must not be moved after init. A loop step is events
-  (at most 256, stopping early for due timers), model flush, timers and
-  frames, second flush, present; it ends by freeing the temp allocator.
+- `Ui` runs headless and must not be moved after init.
+- A loop step: wait for input, a timer or a frame; events (at most 256,
+  stopping early for due timers); model flush; timers and frames; second
+  flush; present (view callbacks, then if needed pre-layout, layout,
+  post-layout, render, swap).
 - Dispatch order: capture systems, controllers newest to oldest, bubble
   systems. `System_Data` events go straight to their system. An unconsumed
   close or quit event ends the loop.
@@ -76,7 +107,8 @@ ES 3.0, no C code of its own.
 ## Widgets, layout and painting
 
 - Widgets own their components and strings (`Ui` allocator). Changes need
-  `widget_update` with the right scope; debug builds log misses.
+  `widget_update` with the right scope; debug builds log misses, also of
+  changes to descendants of the marked widget.
 - A frame syncs the root to the window size, runs pre-layout, layout and
   post-layout if layout is dirty, then renders if anything is dirty. Layout
   also runs without a renderer.
@@ -174,12 +206,24 @@ ES 3.0, no C code of its own.
   recreate the SDL window, so read the window id after the context).
 - Logic units = pixels / (display scaling * units scaling), truncated.
 
+## Debug only
+
+Under `when ODIN_DEBUG`: the missed update checker, the JSON widget dump,
+event statistics and the assert on model cycles.
+
 ## Conventions and caveats
 
 - Binary size: no `fmt` or formatted logging in library code outside
   `when ODIN_DEBUG`; zero value means default.
 - Do not use `slice.sort_by` or `stable_sort_by`: each adds over 100 KB to a
   binary. Use `render.sort_small` (not stable) or an insertion sort.
+- A checked type assertion (`x.(T)` without `ok`) links run time type
+  information and its printer.
+- Release builds pack relocations (`-z pack-relative-relocs`, glibc 2.36),
+  which saves a fifth of guidemo.
+- `-disable-assert` crashes the compiler on guidemo (`dev-2026-12`).
+- SDL's offscreen driver cannot block in `WaitEventTimeout` and polls every
+  millisecond: idle CPU there is not 0.
 - Library code must not call `commands.bind_defaults`: it links the JSON
   parser into every program using it.
 - Memory: `memcheck_begin` (`-define:YOGUILIB_TRACK_MEMORY=true`) sees Odin

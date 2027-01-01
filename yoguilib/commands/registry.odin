@@ -212,7 +212,9 @@ register_infos :: proc(
 	loc: runtime.Source_Code_Location,
 ) {
 	base := runtime.type_info_base(type)
-	fields := base.variant.(^runtime.Type_Info_Struct)
+	// `ok` form: a failing assertion would link the type printer
+	fields, is_struct := base.variant.(^runtime.Type_Info_Struct)
+	assert(is_struct, "a command set is a struct", loc)
 	count := 0
 	for i in 0 ..< int(fields.field_count) {
 		for info in infos {

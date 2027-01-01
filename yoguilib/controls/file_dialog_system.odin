@@ -1034,7 +1034,7 @@ close_dialog :: proc(v: ^File_View, accepted: bool, path: string) {
 			},
 			// frees the path
 			destroy = proc(ev: ^yg.App_Event) {
-				data := ev.data.(yg.View_Data)
+				data, _ := ev.data.(yg.View_Data)
 				r, _ := yg.payload_get(data.payload, File_Dialog_Result)
 				delete(r.path, ev.allocator)
 			},

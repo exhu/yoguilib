@@ -572,6 +572,9 @@ menu_paint_row :: proc(v: ^Menu_View, i: int) {
 		yg.widget_update(row, .Visuals)
 		for child in row.children {
 			yg.widget_update(child, .Visuals)
+			for mark in child.children {
+				yg.widget_update(mark, .Visuals)
+			}
 		}
 	}
 }

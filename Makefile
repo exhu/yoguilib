@@ -9,6 +9,7 @@
 #   make smoke            run each debug build offscreen for a few frames
 #   make smoke-asan       the same with the asan builds
 #   make <target>-<prog>  debug, release, asan, smoke, smoke-asan of one
+#   make bench            run the text benchmark (release build) offscreen
 #   make run-<prog>       build and run on the desktop; also run-debug-<prog>,
 #                         run-asan-<prog>
 #   make check            type-check everything with -vet -strict-style
@@ -26,7 +27,8 @@ ODINFMT ?= odinfmt
 BUILD   ?= build
 
 EXAMPLES := helloworld guidemo
-PROGRAMS := $(EXAMPLES)
+BENCHMARKS := textbench
+PROGRAMS := $(EXAMPLES) $(BENCHMARKS)
 
 LIB_DIR  := yoguilib
 TEST_DIR := tests
@@ -36,10 +38,14 @@ VET     := -vet -strict-style
 # Where SDL3 and SDL3_ttf are, for an installation outside the linker's search path.
 SDL_LINK := $(shell pkg-config --libs sdl3 sdl3-ttf 2>/dev/null)
 LINK     := -extra-linker-flags:"$(SDL_LINK)"
-# For more, at the cost of safety: make release SMALL="$(SMALL) ..." with
-# -no-bounds-check -disable-assert. See build/size.txt for what they gain.
+# RELR packs the relocations of the position independent executable, which
+# needs glibc 2.36 or newer to run.
+# For more, at the cost of safety: make release SMALL='$(SMALL) ...' with
+# -no-bounds-check -disable-assert, or -source-code-locations:none (crash
+# messages lose file and line). See build/size.txt for what they gain.
 SMALL   ?= -o:size \
-	-extra-linker-flags:"-s -Wl,--gc-sections $(SDL_LINK)"
+	-extra-linker-flags:"-s -Wl,--gc-sections,-z,pack-relative-relocs \
+	$(SDL_LINK)"
 DEBUG   := -debug -define:YOGUILIB_TRACK_MEMORY=true $(LINK)
 ASAN    := $(DEBUG) -sanitize:address
 TESTS   := -build-mode:test -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true \
@@ -59,6 +65,7 @@ OFFSCREEN := SDL_VIDEO_DRIVER=$(VIDEO_DRIVER)
 ASAN_ENV := ASAN_OPTIONS=detect_leaks=0
 
 TEST_TIMEOUT  := timeout -k 5 120
+BENCH_TIMEOUT := timeout -k 5 300
 SMOKE_TIMEOUT := timeout -k 5 30
 SMOKE_ARGS    := --quit-after 300
 
@@ -85,8 +92,8 @@ ODIN_FILES = $(shell find . -name '*.odin' -not -path './$(BUILD)/*')
 
 .DEFAULT_GOAL := debug
 
-.PHONY: all debug release asan test test-asan smoke smoke-asan check fmt \
-	lines80 size size-baseline clean help
+.PHONY: all debug release asan test test-asan smoke smoke-asan bench check \
+	fmt lines80 size size-baseline clean help
 
 all: debug
 
@@ -96,8 +103,8 @@ help:
 debug: $(PROGRAMS:%=debug-%)
 release: $(PROGRAMS:%=release-%)
 asan: $(PROGRAMS:%=asan-%)
-smoke: $(PROGRAMS:%=smoke-%)
-smoke-asan: $(PROGRAMS:%=smoke-asan-%)
+smoke: $(EXAMPLES:%=smoke-%)
+smoke-asan: $(EXAMPLES:%=smoke-asan-%)
 
 # $(1) = program name, $(2) = source directory
 define PROGRAM_RULES
@@ -127,6 +134,11 @@ run-asan-$(1): asan-$(1)
 endef
 
 $(foreach p,$(EXAMPLES),$(eval $(call PROGRAM_RULES,$(p),examples/$(p))))
+$(foreach p,$(BENCHMARKS),\
+$(eval $(call PROGRAM_RULES,$(p),benchmarks/$(p))))
+
+bench: release-textbench
+	$(OFFSCREEN) $(BENCH_TIMEOUT) $(BUILD)/release/textbench $(ARGS)
 
 # $(1) = source directory, $(2) = output, $(3) = odin flags, $(4) = run env
 define RUN_TEST
@@ -168,6 +180,10 @@ check:
 		echo "$(ODIN) check examples/$$p $(VET)"; \
 		$(ODIN) check examples/$$p $(VET) || exit 1; \
 	done
+	@for p in $(BENCHMARKS); do \
+		echo "$(ODIN) check benchmarks/$$p $(VET)"; \
+		$(ODIN) check benchmarks/$$p $(VET) || exit 1; \
+	done
 
 fmt:
 	$(ODINFMT) -w -path:.
@@ -195,16 +211,20 @@ size: release
 size-baseline:
 	@mkdir -p $(BUILD)/size
 	@: > $(BUILD)/size.txt
-	@set -e; for p in $(EXAMPLES); do \
+	@set -e; for d in $(EXAMPLES:%=examples/%) \
+		$(BENCHMARKS:%=benchmarks/%); do \
+		p=$${d##*/}; \
 		for v in release:"" lto:"-lto:thin" \
 			no-assert:"-disable-assert" \
 			no-bounds:"-no-bounds-check" \
+			no-locations:"-source-code-locations:none" \
 			all:"-lto:thin -disable-assert -no-bounds-check"; do \
 			name=$${v%%:*}; flags=$${v#*:}; \
-			$(ODIN) build examples/$$p $(VET) $(SMALL) $$flags \
-				-out:$(BUILD)/size/$$p; \
-			echo "$$p $$name $$(stat -c %s $(BUILD)/size/$$p)" \
-				>> $(BUILD)/size.txt; \
+			$(ODIN) build $$d $(VET) $(SMALL) $$flags \
+				-out:$(BUILD)/size/$$p \
+				&& size=$$(stat -c %s $(BUILD)/size/$$p) \
+				|| size=failed; \
+			echo "$$p $$name $$size" >> $(BUILD)/size.txt; \
 		done; \
 	done
 	@cat $(BUILD)/size.txt

@@ -59,3 +59,10 @@
 - Unfocused key bindings cannot be tested headless.
 - `scrollbar_model_set` commits by itself, so calling it inside an open
   `model_edit` asserts.
+- `-disable-assert` crashes the Odin compiler (`dev-2026-12`) when building
+  guidemo; retry with a newer compiler.
+- textbench RSS grows more than D's in two scenarios (cjk-mix at end +13.0 vs
+  +9.6 MiB, thrash after the first frame +9.1 vs +3.7 MiB), though the peak
+  is lower. Not investigated.
+- The guidemo file preview thumbnails (`filedialog_preview.odin`) have no
+  test or screenshot.

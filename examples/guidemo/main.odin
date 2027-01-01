@@ -1,6 +1,7 @@
 // Showcase and testbed of the library. `--page <name>` picks the first page
 // (default: video), `--screenshot <png>` saves the first settled frame and
-// quits, and `--quit-after <ms>` closes the window after that time.
+// quits, and `--quit-after <ms>` closes the window after that time. Other
+// options are an error.
 //
 // Keys: [1-9,0] and [Ctrl+(Shift+)Tab] switch pages, [Tab]/[Shift+Tab] and
 // [F6] move the focus, [Ctrl+T] next theme, [Ctrl+Shift+T] relief or flat
@@ -8,37 +9,28 @@
 // [Q]/[Esc] quit. Each page shows its own keys.
 package main
 
+import "core:fmt"
 import "core:os"
-import "core:strconv"
 
 import yg "../../yoguilib"
 
-DEFAULT_PAGE :: "video"
-
+// Exits with 2 for a rejected command line and with 1 if the demo failed or
+// a screenshot was asked for and not written, as the D guidemo does.
 main :: proc() {
 	context.allocator = yg.memcheck_begin()
-	if !run() {
+	options, err := options_parse(os.args[1:])
+	if err.reason != "" {
+		fmt.eprintfln("guidemo: %s %s", err.reason, err.arg)
+		os.exit(2)
+	}
+	if !run(options) {
 		os.exit(1)
 	}
 }
 
-// The argument after `name`; empty if not given.
-argument :: proc(name: string) -> string {
-	for arg, i in os.args {
-		if arg == name && i + 1 < len(os.args) {
-			return os.args[i + 1]
-		}
-	}
-	return ""
-}
-
-run :: proc() -> bool {
-	page_name := argument("--page")
-	page, found := page_find(page_name if page_name != "" else DEFAULT_PAGE)
-	if !found {
-		os.write_string(os.stderr, "guidemo: unknown page\n")
-		return false
-	}
+run :: proc(options: Options) -> bool {
+	shoot := options.screenshot != ""
+	before, existed := file_time(options.screenshot)
 
 	// freed after the `Ui`, whose controllers are part of the page states
 	demo: Demo
@@ -46,17 +38,18 @@ run :: proc() -> bool {
 	ui: yg.Ui
 	yg.ui_init(&ui, "yoguilib feature demo - guidemo", 1280, 720)
 	defer yg.ui_destroy(&ui)
-	demo_init(&demo, &ui, page)
+	demo_init(&demo, &ui, options.page)
 
 	auto: Auto_Quit
-	ms, ok := strconv.parse_int(argument("--quit-after"))
-	auto_quit_push(
-		&auto,
-		&ui,
-		ms if ok else 0,
-		argument("--screenshot"),
-	)
-	return yg.ui_run(&ui)
+	auto_quit_push(&auto, &ui, options.quit_ms, options.screenshot)
+	if !yg.ui_run(&ui) {
+		return false
+	}
+	if shoot && !file_written(options.screenshot, before, existed) {
+		fmt.eprintfln("guidemo: not written: %s", options.screenshot)
+		return false
+	}
+	return true
 }
 
 // Time for the first frames and the fades of a new window to finish.

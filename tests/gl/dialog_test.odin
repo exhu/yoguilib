@@ -238,6 +238,7 @@ test_dialog_esc_enter_and_blocking :: proc(t: ^testing.T) {
 		testing.expect(t, seen[0].id == edited && seen[1].id == ok)
 	}
 	def.input_disabled = true
+	yg.widget_update(def, .Visuals)
 	dlg_type(&f, "z")
 	dlg_take(&f)
 	dlg_tap(&f, sdl.K_RETURN, .RETURN)

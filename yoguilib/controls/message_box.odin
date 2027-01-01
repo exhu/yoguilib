@@ -527,9 +527,11 @@ MESSAGE_PROCS := yg.Widget_System_Procs {
 		case data.id == e.copy:
 			copy_box(ctx.ui, v)
 		case pressed != nil:
-			choose(ctx.ui, card, v, pressed.?)
+			button, _ := pressed.?
+			choose(ctx.ui, card, v, button)
 		case v.dismiss != nil:
-			choose(ctx.ui, card, v, v.dismiss.?)
+			button, _ := v.dismiss.?
+			choose(ctx.ui, card, v, button)
 		}
 		return
 	},

@@ -1055,6 +1055,7 @@ test_ui_layers_and_default_button :: proc(t: ^testing.T) {
 		len(got) == 1 && got[0] == events.dialog_backdrop_down,
 	)
 	def.input_disabled = true
+	yg.widget_update(def, .Visuals)
 	tap(&f, sdl.K_RETURN, .RETURN)
 	testing.expect_value(t, count(&f), 0)
 
