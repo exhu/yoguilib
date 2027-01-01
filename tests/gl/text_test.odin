@@ -136,7 +136,9 @@ test_glyph_atlas_growth :: proc(t: ^testing.T) {
 	a: render.Glyph_Atlas
 	render.glyph_atlas_init(&a, 64, 128)
 	defer render.glyph_atlas_destroy(&a)
-	reset := Reset{atlas = &a}
+	reset := Reset {
+		atlas = &a,
+	}
 	a.data = &reset
 	a.before_reset = proc(data: rawptr) {
 		s := cast(^Reset)data

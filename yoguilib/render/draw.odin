@@ -24,12 +24,23 @@ renderer_use :: proc(
 	kind: Pipeline_Kind,
 	color: Color,
 ) -> ^Pipeline {
+	return renderer_use_at(r, kind, color, renderer_logic_size(r))
+}
+
+// `renderer_use` for a viewport of `resolution` logic units.
+@(private)
+renderer_use_at :: proc(
+	r: ^Renderer,
+	kind: Pipeline_Kind,
+	color: Color,
+	resolution: Point,
+) -> ^Pipeline {
 	p := &r.pipelines[kind]
 	program_tracker_use(&r.programs, p.program)
 	vec2_cache_upload(
 		&p.resolution,
 		p.locations[.Resolution],
-		renderer_logic_size(r),
+		resolution,
 		program_tracker_epoch(&r.programs),
 	)
 	gl.Uniform4f(p.locations[.Color], color.r, color.g, color.b, color.a)

@@ -37,7 +37,9 @@ Shelf_Packer :: struct {
 
 // Empties the packer and sets the page to `size` x `size` pixels.
 shelf_packer_reset :: proc(p: ^Shelf_Packer, size: int) {
-	p^ = {size = size}
+	p^ = {
+		size = size,
+	}
 }
 
 // Packs `w` x `h`; false if the page is full.

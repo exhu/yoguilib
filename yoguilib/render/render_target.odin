@@ -34,6 +34,7 @@ Target_Frame :: struct {
 	pixel_width:  int,
 	pixel_height: int,
 	clips:        Clip_Stack,
+	canvas:       Canvas_Frame,
 }
 
 render_target_is_valid :: proc(rt: Render_Target) -> bool {
@@ -110,7 +111,7 @@ renderer_target_pixels :: proc(r: ^Renderer, logic: f32) -> (int, bool) {
 	return max(whole, 1), true
 }
 
-@(private = "file")
+@(private)
 renderbuffer_make :: proc(format: u32, samples, width, height: int) -> u32 {
 	rb: u32
 	gl.GenRenderbuffers(1, &rb)
@@ -137,7 +138,7 @@ renderbuffer_make :: proc(format: u32, samples, width, height: int) -> u32 {
 	return rb
 }
 
-@(private = "file")
+@(private)
 renderbuffer_delete :: proc(rb: ^u32) {
 	if rb^ != 0 {
 		telemetry_renderbuffer_free(rb^)
@@ -148,7 +149,7 @@ renderbuffer_delete :: proc(rb: ^u32) {
 
 // Attaches a color texture or renderbuffer and an optional depth-stencil to
 // `fbo`, checks completeness and rebinds the tracked framebuffer.
-@(private = "file")
+@(private)
 framebuffer_attach :: proc(
 	r: ^Renderer,
 	fbo, color_texture, color_renderbuffer, depth_stencil: u32,
@@ -248,8 +249,9 @@ render_target_allocate :: proc(
 }
 
 // Redirects all drawing into `rt` until the matching `renderer_end_target`.
-// Targets nest. The viewport becomes the target size and the clip stack
-// starts empty. `clear` clears the color to transparent and the stencil to 0.
+// Targets nest. The viewport becomes the target size, the clip stack starts
+// empty and the canvas state is the default. `clear` clears the color to
+// transparent and the stencil to 0.
 renderer_begin_target :: proc(
 	r: ^Renderer,
 	rt: ^Render_Target,
@@ -264,6 +266,7 @@ renderer_begin_target :: proc(
 		frame := Target_Frame {
 			clips = {rects = make([dynamic]Rect, r.allocator, loc)},
 		}
+		canvas_frame_init(&frame.canvas, r.allocator, loc)
 		append(&r.targets, frame, loc)
 	}
 	f := &r.targets[r.depth]
@@ -273,6 +276,8 @@ renderer_begin_target :: proc(
 	f.pixel_height = r.pixel_height
 	r.clips, f.clips = f.clips, r.clips
 	clear(&r.clips.rects)
+	canvas_swap_frame(&r.canvas, &f.canvas)
+	canvas_reset(&r.canvas)
 	r.depth += 1
 	rt.active = true
 
@@ -290,7 +295,7 @@ renderer_begin_target :: proc(
 }
 
 // Finishes the innermost target: resolves MSAA and restores the framebuffer,
-// viewport, scissor, clear color and clip stack.
+// viewport, scissor, clear color, clip stack and canvas state.
 renderer_end_target :: proc(r: ^Renderer, loc := #caller_location) {
 	assert(r.depth > 0, "no active render target", loc)
 	renderer_flush(r)
@@ -330,6 +335,7 @@ renderer_end_target :: proc(r: ^Renderer, loc := #caller_location) {
 	r.pixel_height = f.pixel_height
 	r.clips, f.clips = f.clips, r.clips
 	clear(&f.clips.rects)
+	canvas_swap_frame(&r.canvas, &f.canvas)
 	clip_reapply(r)
 }
 

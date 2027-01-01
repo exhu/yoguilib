@@ -123,13 +123,7 @@ font_manager_attach_finder :: proc(m: ^Font_Manager, f: ^Font) {
 
 // `finder` with remembered answers.
 @(private = "file")
-font_manager_find :: proc(
-	data: rawptr,
-	codepoint: rune,
-) -> (
-	Font_File,
-	bool,
-) {
+font_manager_find :: proc(data: rawptr, codepoint: rune) -> (Font_File, bool) {
 	m := cast(^Font_Manager)data
 	if known, ok := m.lookups[codepoint]; ok {
 		return known.file, known.found

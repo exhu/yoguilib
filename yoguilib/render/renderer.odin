@@ -15,6 +15,11 @@ Pipeline_Kind :: enum {
 	Round_Rect,
 	Relief,
 	Yuv,
+	Gradient,
+	Gradient_Mask,
+	Pattern,
+	Pattern_Mask,
+	Blur,
 }
 
 Renderer :: struct {
@@ -33,6 +38,10 @@ Renderer :: struct {
 	depth:           int,
 	pipelines:       [Pipeline_Kind]Pipeline,
 	yuv_cache:       Yuv_Cache,
+	// Of the canvas: pattern samplers and shadow targets.
+	samplers:        [4]u32,
+	offscreen:       [2]Offscreen_Target,
+	canvas:          Canvas,
 	text:            Text_State,
 	max_target_size: int,
 	// MSAA samples of render targets; 0 if not supported.
@@ -59,6 +68,7 @@ renderer_create :: proc(
 	r.units_scaling = 1
 	r.clips.rects = make([dynamic]Rect, allocator, loc)
 	r.targets = make([dynamic]Target_Frame, allocator, loc)
+	canvas_init(&r.canvas, r, allocator, loc)
 
 	// from here on the target state is tracked, never read back
 	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
@@ -91,11 +101,16 @@ renderer_init_pipelines :: proc(r: ^Renderer) -> bool {
 		components:       int,
 	}
 	sources := [Pipeline_Kind]Sources {
-		.Color      = {COLOR_VERT_SOURCE, COLOR_FRAG_SOURCE, 2},
-		.Texture    = {TEXTURE_VERT_SOURCE, TEXTURE_FRAG_SOURCE, 4},
-		.Round_Rect = {ROUND_RECT_VERT_SOURCE, ROUND_RECT_FRAG_SOURCE, 4},
-		.Relief     = {ROUND_RECT_VERT_SOURCE, RELIEF_FRAG_SOURCE, 4},
-		.Yuv        = {TEXTURE_VERT_SOURCE, YUV_FRAG_SOURCE, 4},
+		.Color         = {COLOR_VERT_SOURCE, COLOR_FRAG_SOURCE, 2},
+		.Texture       = {TEXTURE_VERT_SOURCE, TEXTURE_FRAG_SOURCE, 4},
+		.Round_Rect    = {ROUND_RECT_VERT_SOURCE, ROUND_RECT_FRAG_SOURCE, 4},
+		.Relief        = {ROUND_RECT_VERT_SOURCE, RELIEF_FRAG_SOURCE, 4},
+		.Yuv           = {TEXTURE_VERT_SOURCE, YUV_FRAG_SOURCE, 4},
+		.Gradient      = {PAINT_VERT_SOURCE, PAINT_FRAG_SOURCE, 2},
+		.Gradient_Mask = {PAINT_MASK_VERT_SOURCE, PAINT_MASK_FRAG_SOURCE, 4},
+		.Pattern       = {PAINT_VERT_SOURCE, PATTERN_FRAG_SOURCE, 2},
+		.Pattern_Mask  = {PAINT_MASK_VERT_SOURCE, PATTERN_MASK_FRAG_SOURCE, 4},
+		.Blur          = {TEXTURE_VERT_SOURCE, BLUR_FRAG_SOURCE, 4},
 	}
 	for s, kind in sources {
 		p := &r.pipelines[kind]
@@ -108,7 +123,10 @@ renderer_init_pipelines :: proc(r: ^Renderer) -> bool {
 		gl.Uniform1i(p.locations[.Y], 0)
 		gl.Uniform1i(p.locations[.U], 1)
 		gl.Uniform1i(p.locations[.V], 2)
+		// the gradient has no texture but its mask
+		gl.Uniform1i(p.locations[.Mask], 1 if kind == .Pattern_Mask else 0)
 	}
+	pattern_samplers_init(&r.samplers)
 	return true
 }
 
@@ -119,14 +137,20 @@ renderer_destroy :: proc(r: ^Renderer) {
 		return
 	}
 	renderer_text_destroy(r)
-	for frame, i in r.targets {
+	for &frame, i in r.targets {
 		if i < r.depth {
 			frame.target.active = false
 		}
 		delete(frame.clips.rects)
+		canvas_frame_destroy(&frame.canvas)
 	}
 	delete(r.targets)
 	delete(r.clips.rects)
+	canvas_destroy(&r.canvas)
+	for &o in r.offscreen {
+		offscreen_destroy(&o)
+	}
+	gl.DeleteSamplers(4, &r.samplers[0])
 	for &p in r.pipelines {
 		pipeline_destroy(&p)
 	}
@@ -261,18 +285,46 @@ renderer_clear_color :: proc(r: ^Renderer, color: Color) {
 }
 
 // Starts a frame: clears the color to `color` and the stencil to 0, both
-// within the clip. Inside a render target it clears the target, and `color`
-// is stored as is, so it should be premultiplied.
+// within the clip, and resets the canvas state. Inside a render target it
+// clears the target, and `color` is stored as is, so it should be
+// premultiplied.
 renderer_clear_frame :: proc(r: ^Renderer, color: Color) {
 	renderer_flush(r)
 	renderer_clear_color(r, color)
 	gl.StencilMask(0xFF)
 	gl.ClearStencil(0)
 	gl.Clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
+	canvas_reset(&r.canvas)
 	// keeps the text runs of this frame from eviction
 	if r.depth == 0 {
 		text_cache_begin_frame(&r.text.cache)
 	}
+}
+
+// Clears a pixel box `[x, y, w, h]` (bottom-left origin) to transparent
+// black, within the scissor clip.
+@(private)
+renderer_clear_pixel_box :: proc(r: ^Renderer, box: [4]i32) {
+	renderer_flush(r)
+	low := [2]i32{box.x, box.y}
+	high := low + {box.z, box.w}
+	clipped := len(r.clips.rects) > 0
+	scissor := r.clips.box
+	if clipped {
+		low = {max(low.x, scissor.x), max(low.y, scissor.y)}
+		high = {
+			min(high.x, scissor.x + scissor.z),
+			min(high.y, scissor.y + scissor.w),
+		}
+	}
+	if high.x <= low.x || high.y <= low.y {
+		return
+	}
+	gl.Enable(gl.SCISSOR_TEST)
+	gl.Scissor(low.x, low.y, high.x - low.x, high.y - low.y)
+	gl.ClearColor(0, 0, 0, 0)
+	gl.Clear(gl.COLOR_BUFFER_BIT)
+	renderer_restore_target(r)
 }
 
 // Reads back a pixel rect (top-left origin) of the bound framebuffer,

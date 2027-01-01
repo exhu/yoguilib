@@ -17,13 +17,13 @@ Fake_Fonts :: struct {
 
 fake_fonts_finder :: proc(f: ^Fake_Fonts) -> render.Font_Finder {
 	return {find = proc(data: rawptr, c: rune) -> (render.Font_File, bool) {
-				(cast(^Fake_Fonts)data).lookups += 1
-				switch c {
-				case 0x65E5, 0x672C, 0x8A9E:
-					return {path = CJK_FONT_PATH}, true
-				}
-				return {}, false
-			}, data = f}
+			(cast(^Fake_Fonts)data).lookups += 1
+			switch c {
+			case 0x65E5, 0x672C, 0x8A9E:
+				return {path = CJK_FONT_PATH}, true
+			}
+			return {}, false
+		}, data = f}
 }
 
 open_default_font :: proc(size: f32, scale: f32 = 1) -> ^render.Font {

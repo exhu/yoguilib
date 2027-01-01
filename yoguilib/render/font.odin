@@ -37,7 +37,7 @@ Font :: struct {
 	scale:     f32,
 	finder:    Font_Finder,
 	// Non-ASCII characters `font_ensure_coverage` has seen.
-	checked:   map[rune]struct {},
+	checked:   map[rune]struct{},
 	// Owned; in the order of `Run_Glyph.font_slot`.
 	fallbacks: [dynamic]^Font,
 	// Paths of fallback fonts which did not open or are not scalable.
@@ -112,7 +112,7 @@ font_open :: proc(
 		id        = sync.atomic_add(&last_font_id, 1) + 1,
 		size      = size,
 		scale     = effective,
-		checked   = make(map[rune]struct {}, allocator, loc),
+		checked   = make(map[rune]struct{}, allocator, loc),
 		fallbacks = make([dynamic]^Font, allocator, loc),
 		unusable  = make([dynamic]string, allocator, loc),
 		allocator = allocator,

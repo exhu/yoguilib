@@ -28,8 +28,8 @@ tests and checks run offscreen.
 | 01 | [scaffold](odin-port-01.md)      | Makefile, window, GL     | done    |
 | 02 | [renderer](odin-port-02.md)      | shapes, images, targets  | done    |
 | 03 | [text](odin-port-03.md)          | fonts, atlas, batching   | done    |
-| 04 | [canvas](odin-port-04.md)        | paths, clips, shadows    | in_progress |
-| 05 | [core](odin-port-05.md)          | events, models, loop     | pending |
+| 04 | [canvas](odin-port-04.md)        | paths, clips, shadows    | done    |
+| 05 | [core](odin-port-05.md)          | events, models, loop     | in_progress |
 | 06 | [widgets](odin-port-06.md)       | layout, paint, example   | pending |
 | 07 | [input](odin-port-07.md)         | focus, press, commands   | pending |
 | 08 | [text edit](odin-port-08.md)     | editing, selection       | pending |

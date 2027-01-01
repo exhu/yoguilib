@@ -40,6 +40,20 @@ ES 3.0, no C code of its own.
 - `renderer_clear_frame` outside render targets starts a text cache frame,
   which protects that frame's runs from eviction.
 
+## Canvas
+
+- Lives in `render`, owned by `Renderer`, reset by `renderer_clear_frame`,
+  with separate state per render target depth.
+- `renderer_draw_*` ignore the canvas clip and transform; the renderer
+  scissor limits both.
+- Stencil bit 7 is the canvas clip. Bits 0-6 are per-call work and must be
+  zero after each call.
+- A single convex contour without a clip is filled without the stencil.
+- Shadow passes draw into the renderer's offscreen targets, bypass tracked
+  state and restore with `renderer_restore_target`. They must not change
+  `r.state`.
+- Font names and pattern textures held in canvas state are borrowed.
+
 ## Window
 
 - `Window` is a plain struct; a zeroed one is safe to destroy. It initializes
