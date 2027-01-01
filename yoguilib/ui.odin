@@ -50,6 +50,8 @@ Ui :: struct {
 	unclipped:             [dynamic]Visible_Widget,
 	// Theme version of the last painted frame.
 	painted_theme:         u64,
+	// Stands in for the system clipboard without a window; owned.
+	clipboard:             string,
 	// Saved after the next rendered frame; owned.
 	screenshot_path:       string,
 	// Debug builds: finds changes without `widget_update`.
@@ -179,6 +181,7 @@ ui_destroy :: proc(ui: ^Ui) {
 	delete(ui.dead_controllers)
 	delete(ui.dead_systems)
 	delete(ui.title, ui.allocator)
+	delete(ui.clipboard, ui.allocator)
 	delete(ui.screenshot_path, ui.allocator)
 	delete(ui.visible)
 	delete(ui.unclipped)
@@ -199,6 +202,35 @@ ui_request_quit :: proc(ui: ^Ui) {
 // Runs the `.Update` systems in the next flush, without waking controllers.
 ui_request_system_update :: proc(ui: ^Ui) {
 	ui.pending_system_update = true
+}
+
+// Puts text on the system clipboard; without a window it stays in the `Ui`.
+ui_set_clipboard :: proc(ui: ^Ui, text: string, loc := #caller_location) {
+	if ui.window.handle == nil {
+		// cloned first: `text` may be the old one
+		copied := strings.clone(text, ui.allocator, loc)
+		delete(ui.clipboard, ui.allocator)
+		ui.clipboard = copied
+		return
+	}
+	ctext := strings.clone_to_cstring(text, context.temp_allocator)
+	if !sdl.SetClipboardText(ctext) {
+		sdl.Log("yoguilib: cannot set the clipboard: %s", sdl.GetError())
+	}
+}
+
+// A copy of the clipboard text, empty if it holds none.
+ui_clipboard :: proc(
+	ui: ^Ui,
+	allocator := context.temp_allocator,
+	loc := #caller_location,
+) -> string {
+	if ui.window.handle == nil {
+		return strings.clone(ui.clipboard, allocator, loc)
+	}
+	text := sdl.GetClipboardText()
+	defer sdl.free(text)
+	return strings.clone_from_cstring(cstring(text), allocator, loc)
 }
 
 // Saves the next rendered frame as a PNG file at `path`. Does not cause a

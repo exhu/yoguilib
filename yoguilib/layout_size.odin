@@ -136,6 +136,11 @@ widget_content_size :: proc(
 			pad.y,
 		)
 	}
+	if v := w.text_view; v != nil {
+		fit :=
+			v.fit_content && w.size != nil && w.size.width.mode == .Auto
+		return v.ops.content_size(w, r, available.x, fit)
+	}
 	size := text_label_content_size(w.text, r, available)
 	if w.text != nil && len(w.text.size_captions) > 0 {
 		size.x = widest_caption(w.text, r, size.x)

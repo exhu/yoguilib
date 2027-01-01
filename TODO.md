@@ -25,3 +25,11 @@
   main behaviour of each system is covered.
 - Cursor capture, lock, warp and system cursors only ran offscreen; check
   them against a real pointer.
+- The installed `odinfmt` rewrites many committed files and leaves lines over
+  80 columns, so `make fmt` is unsafe to run on the whole tree. Check
+  `odinfmt.json` against the tool version.
+- Caret measurement is quadratic in the text length
+  (`yoguilib/text_edit.odin`), as in D. Fine for single-line fields; revisit
+  with multiline edit.
+- The update checker and `widget_dump` do not cover the text edit and text
+  view components (debug builds only).

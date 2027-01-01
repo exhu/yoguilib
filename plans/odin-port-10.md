@@ -50,6 +50,9 @@ Popup menus and the controls that open them or edit and show text.
   without one does not link the menu code.
 - Left over from phase 07: the access key system does not yet stand down
   while a popup menu is open; add that check with the popup menu.
+- Left over from phase 08: `Text_Edit_Style` has no background, border,
+  corner or padding fields, which the framed input needs. The text view
+  already has `ScrollableTextBox`'s scroll keys; do not add them twice.
 
 ## D Sources
 

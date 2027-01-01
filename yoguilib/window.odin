@@ -129,6 +129,33 @@ window_swap :: proc(window: ^Window) {
 	sdl.GL_SwapWindow(window.handle)
 }
 
+// Makes SDL send text and IME events, and may show a screen keyboard.
+window_start_text_input :: proc(window: ^Window) {
+	_ = sdl.StartTextInput(window.handle)
+}
+
+window_stop_text_input :: proc(window: ^Window) {
+	_ = sdl.SetTextInputArea(window.handle, nil, 0)
+	_ = sdl.StopTextInput(window.handle)
+}
+
+// Where the IME window must not cover: `area` in logic units, `cursor` from
+// its left edge.
+window_set_text_input_area :: proc(
+	window: ^Window,
+	area: render.Rect,
+	cursor: f32,
+) {
+	k := window_points_per_unit(window)
+	rect := sdl.Rect {
+		i32(area.x * k),
+		i32(area.y * k),
+		i32(area.width * k),
+		i32(area.height * k),
+	}
+	_ = sdl.SetTextInputArea(window.handle, &rect, i32(cursor * k))
+}
+
 // Physical pixels per logic unit.
 window_scaling :: proc(window: ^Window) -> f32 {
 	return window.display_scaling * window.units_scaling

@@ -219,8 +219,10 @@ flex_update_wrapped_cross_size :: proc(w: ^Widget) {
 
 // Re-measures the auto height of a text after its width was resolved.
 flex_update_text_height :: proc(w: ^Widget, r: ^render.Renderer) {
-	if r == nil || w.text == nil || w.size == nil ||
-	   w.size.height.mode != .Auto {
+	if w.size == nil || w.size.height.mode != .Auto {
+		return
+	}
+	if w.text_view == nil && (r == nil || w.text == nil) {
 		return
 	}
 	s := w.size^
@@ -230,7 +232,12 @@ flex_update_text_height :: proc(w: ^Widget, r: ^render.Renderer) {
 	if max_height < math.inf_f32(1) && max_height > 0 {
 		available.y = max(0, max_height - pad.y)
 	}
-	size := text_label_content_size(w.text, r, available)
+	size: render.Point
+	if w.text_view != nil {
+		size = w.text_view.ops.content_size(w, r, available.x, false)
+	} else {
+		size = text_label_content_size(w.text, r, available)
+	}
 	w.rect.height = clamp_dimension(
 		size.y + pad.y,
 		s.min_height,

@@ -64,6 +64,10 @@ painter_draw :: proc(system: ^Painter_System, ctx: ^System_Context) {
 			clip = v.clip_rect
 		}
 		draw_widget(&p, v.widget, v.abs_rect)
+		if tv := v.widget.text_view; tv != nil {
+			shown := v.clip_rect if v.has_clip else v.abs_rect
+			tv.ops.paint(v.widget, p.r, p.kind, v.abs_rect, shown)
+		}
 	}
 	if clipping {
 		render.renderer_pop_clip(p.r)
@@ -86,6 +90,9 @@ draw_widget :: proc(p: ^Paint, w: ^Widget, abs: render.Rect) {
 		draw_icon(p, w, content)
 	} else if w.text != nil {
 		draw_text(p, w, content)
+	}
+	if w.text_edit != nil {
+		w.text_edit.ops.paint(w.text_edit, p.r, p.kind, content)
 	}
 	draw_custom(p, w, content)
 	if !w.unclipped_contents {

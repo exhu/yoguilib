@@ -455,6 +455,12 @@ widget_destroy_components :: proc(w: ^Widget) {
 		text_label_delete(w.text, allocator)
 		free(w.text, allocator)
 	}
+	if w.text_edit != nil {
+		w.text_edit.ops.destroy(w)
+	}
+	if w.text_view != nil {
+		w.text_view.ops.destroy(w)
+	}
 	free(w.access_key, allocator)
 	if w.icon != nil {
 		render.path_destroy(&w.icon.fill_path)

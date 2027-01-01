@@ -60,6 +60,8 @@ Widget :: struct {
 	background:           ^Background,
 	border:               ^Border,
 	text:                 ^Text_Label,
+	text_edit:            ^Text_Edit,
+	text_view:            ^Text_View,
 	access_key:           ^Access_Key,
 	icon:                 ^Icon,
 	custom_draw:          ^Custom_Draw,

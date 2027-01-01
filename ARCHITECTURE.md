@@ -99,6 +99,18 @@ ES 3.0, no C code of its own.
 - A `Widget_View` never moves once added: model watches point at it.
 - The command registry is itself a widget system, freed with the `Ui`.
 
+## Text editing
+
+- Painter, layout and teardown reach text edit and text view only through
+  each component's `ops` table, so unused ones are not linked.
+- An `edited` event's text is owned by the text edit system and valid only
+  during that dispatch.
+- The text edit system captures at priority 0: after focus and access keys,
+  before key events, activation and commands.
+- Without a window the clipboard is a string in the `Ui`.
+- `core:text/edit` is not used: it moves by code points and does not keep the
+  caret on grapheme boundaries.
+
 ## Window
 
 - `Window` is a plain struct; a zeroed one is safe to destroy. It initializes
