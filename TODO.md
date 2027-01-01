@@ -14,3 +14,8 @@
   benchmark shows it matters.
 - fontconfig stays loaded for the whole run (`yoguilib/render/fontconfig.odin`);
   D freed its configuration at quit. Only matters for leak checkers.
+- `ui_run` disposes all models, including `ui.settings` and
+  `ui.window_metrics`, so a second `ui_run` on the same `Ui` runs without
+  them (`yoguilib/ui.odin`). Postponed: one run per `Ui` is the normal use.
+- Untested: gamepad open and close, finger events (needs a touch device),
+  SDL events injected through `ui_run`, the Wayland/X11 pinch branch.

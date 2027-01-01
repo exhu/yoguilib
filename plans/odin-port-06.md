@@ -49,6 +49,11 @@ the D example.
 - From phases 02 to 04: renderer, text, canvas. From phase 05: `Ui`,
   `Widget`, `Widget_System`, models, event loop.
 - Hot paths must not allocate per frame after warm-up.
+- Left over from phase 05: `ui_run` destroys the window before `ui_destroy`
+  frees the widgets, so widgets' GPU resources must be released when the
+  window closes (or change the teardown). `on_theme_changed` is not ported.
+  `pipeline_update_and_render` is minimal and `Widget.auto_sized` stands in
+  until `Size` exists.
 
 ## D Sources
 

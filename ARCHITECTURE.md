@@ -54,6 +54,24 @@ ES 3.0, no C code of its own.
   `r.state`.
 - Font names and pattern textures held in canvas state are borrowed.
 
+## Core
+
+- `Ui` runs headless and must not be moved after init. A loop step is events
+  (at most 256, stopping early for due timers), model flush, timers and
+  frames, second flush, present; it ends by freeing the temp allocator.
+- Dispatch order: capture systems, controllers newest to oldest, bubble
+  systems. `System_Data` events go straight to their system. An unconsumed
+  close or quit event ends the loop.
+- Widgets and models are referred to by generational handles. Removal inside
+  callbacks is deferred to the end of the outermost dispatch, so code calling
+  user callbacks is wrapped in `ui_dispatch_begin`/`ui_dispatch_end`.
+- Models converge in at most 4 passes. Debug builds assert on cycles and on
+  commits from view callbacks. A `Model_Reader` is read-only by convention.
+- Controllers and systems are proc tables with a `data` pointer.
+- `Message_Bus` is the only thread-safe entry point; events sent from other
+  threads need a thread-safe allocator.
+- Tests using SDL events or a window belong in `tests/gl`.
+
 ## Window
 
 - `Window` is a plain struct; a zeroed one is safe to destroy. It initializes
