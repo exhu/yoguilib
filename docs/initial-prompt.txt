@@ -1,0 +1,11 @@
+Rewrite yguilib from D (../../yvidtrim/yguilib) to Odin including examples and
+guidemo, do not reinvent/copy from yguilib what is already in Odin standard and
+vendor libs (e.g. sdl3 bindings, pools, ring buffers etc.), propose thirdparty
+libraries to download and put here if necessary to cover missing features used
+by yguilib or D runtime that are necessary to implement here. 
+
+Propose a architecture changes if yguilib's one is wrong for Odin approaches.
+
+Default optimization target is binary size. Builds via Makefile, add targets
+for debug (default), release, memory sanitizer/tracker allocation to check for
+any memory leaks or use after free.
