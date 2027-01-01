@@ -107,6 +107,34 @@ not (guidemo loads SDL3_image).
 `-source-code-locations:none` would save another 9 % (helloworld, guidemo) at
 the price of file and line in crash messages; it is not used.
 
+### Memory
+
+Resident set of the release helloworld on the desktop (Wayland), in KB, from
+`/proc/<pid>/smaps`. PSS splits shared pages between the processes using them.
+Totals differ by a few MB between sessions.
+
+| Part                                  |    RSS |    PSS |
+|---------------------------------------|-------:|-------:|
+| libLLVM, loaded by Mesa               | 51,408 | 11,635 |
+| Mesa gallium driver                   | 15,656 |  3,455 |
+| heap, mostly not yoguilib             | 13,496 | 13,496 |
+| anonymous maps and stack              |  3,104 |  3,104 |
+| other dependencies of Mesa and LLVM   |  3,412 |    422 |
+| GL dispatch, X11, Wayland, drm        |  3,756 |  1,023 |
+| C runtime, loader, locale             |  2,900 |     83 |
+| SDL3 and what it loads at run time    |  3,500 |  1,350 |
+| SDL3_ttf, FreeType, their libraries   |  1,180 |    175 |
+| shader cache index, other             |    840 |    266 |
+| helloworld itself, with font, shaders |    348 |    348 |
+| total                                 | 99,600 | 35,357 |
+
+- About 86 MB is resident before the renderer is created, most of it Mesa and
+  LLVM, loaded with the window.
+- Odin allocations peak at 1.2 MB, about 1 MiB of it a short lived buffer
+  which clears the glyph atlas.
+- `/usr/bin/time` does not count GPU buffers. `/proc/<pid>/fdinfo` showed
+  136 MiB of GTT and 7 MiB of VRAM resident on the desktop.
+
 ### textbench
 
 Wall time of a frame ending in `glFinish`, in ms; medians of 8 alternating
