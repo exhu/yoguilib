@@ -2,6 +2,9 @@ package main
 
 // Colors and widget helpers shared by the shell and the pages.
 
+import "base:runtime"
+import "core:fmt"
+import "core:strings"
 import sdl "vendor:sdl3"
 
 import yg "../../yoguilib"
@@ -360,5 +363,42 @@ note :: proc(card: ^yg.Widget, n: Note) {
 		HINT_TEXT,
 		n.body_size if n.body_size > 0 else 12,
 		multiline = true,
+	)
+}
+
+// A small multiline hint text.
+info_label :: proc(
+	parent: ^yg.Widget,
+	name: string,
+	rect: render.Rect,
+	caption: string,
+	color: yg.Theme_Color = HINT_TEXT,
+) -> ^yg.Widget {
+	return label(parent, name, rect, caption, color, 13, multiline = true)
+}
+
+// Sets a caption built in the temporary allocator.
+set_caption :: proc(w: ^yg.Widget, format: string, args: ..any) {
+	yg.widget_update_caption(w, fmt.tprintf(format, ..args))
+}
+
+// Replaces the owned string `s` with a clone of `value`.
+owned_set :: proc(s: ^string, value: string, allocator: runtime.Allocator) {
+	old := s^
+	s^ = strings.clone(value, allocator)
+	delete(old, allocator)
+}
+
+// A push button sending `action`.
+action_button :: proc(
+	parent: ^yg.Widget,
+	name, caption: string,
+	rect: render.Rect,
+	action: yg.Event_Id,
+) -> ^yg.Widget {
+	return controls.button(
+		parent.ui,
+		parent,
+		{name = name, text = caption, rect = rect, action = action},
 	)
 }

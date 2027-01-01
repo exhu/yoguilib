@@ -179,7 +179,7 @@ tooltip_layer :: proc(
 	return w
 }
 
-@(private = "file")
+// The events of the layers, registered on the first call.
 layer_events :: proc(ui: ^yg.Ui, loc := #caller_location) -> (e: Layer_Events) {
 	yg.event_set_register(ui, &e, "yoguilib.layer", loc)
 	return

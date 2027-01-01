@@ -7,14 +7,12 @@ import sdl "vendor:sdl3"
 import yg "../../yoguilib"
 import "../../yoguilib/controls"
 
-@(private = "file")
 Fixture :: struct {
 	ui:   yg.Ui,
 	demo: Demo,
 }
 
 // Builds the demo headless on page `name`; free with `teardown`.
-@(private = "file")
 setup :: proc(f: ^Fixture, name := "layout") {
 	yg.ui_init_headless(&f.ui)
 	index, _ := page_find(name)
@@ -22,13 +20,11 @@ setup :: proc(f: ^Fixture, name := "layout") {
 	step(f)
 }
 
-@(private = "file")
 teardown :: proc(f: ^Fixture) {
 	yg.ui_destroy(&f.ui)
 	demo_destroy(&f.demo)
 }
 
-@(private = "file")
 step :: proc(f: ^Fixture) {
 	// a commit of a step may wake further controllers
 	for _ in 0 ..< 4 {
@@ -36,7 +32,6 @@ step :: proc(f: ^Fixture) {
 	}
 }
 
-@(private = "file")
 press :: proc(
 	f: ^Fixture,
 	key: sdl.Keycode,
@@ -57,30 +52,25 @@ press :: proc(
 	step(f)
 }
 
-@(private = "file")
 send :: proc(f: ^Fixture, id: yg.Event_Id) {
 	yg.ui_send_event(&f.ui, {data = yg.View_Data{id = id}})
 	step(f)
 }
 
-@(private = "file")
 send_value :: proc(f: ^Fixture, def: yg.View_Event($T), value: T) {
 	yg.ui_send_event(&f.ui, yg.view_event_make(def, {}, value))
 	step(f)
 }
 
-@(private = "file")
 state :: proc(f: ^Fixture, $T: typeid, name: string) -> ^T {
 	index, _ := page_find(name)
 	return (^T)(f.demo.page_states[index])
 }
 
-@(private = "file")
 status_has :: proc(f: ^Fixture, part: string) -> bool {
 	return strings.contains(demo_status(yg.handle_get(f.demo.model)), part)
 }
 
-@(private = "file")
 page :: proc(f: ^Fixture) -> int {
 	return yg.handle_get(f.demo.model).page
 }
@@ -146,9 +136,9 @@ test_page_switching :: proc(t: ^testing.T) {
 	focus_header(&f)
 	press(&f, sdl.K_TAB, .TAB, sdl.KMOD_LCTRL)
 	testing.expect_value(t, page(&f), 0)
-	// there is no tenth page yet
+	// the tenth key, `0`, is the tenth page
 	press(&f, sdl.K_0, ._0)
-	testing.expect_value(t, page(&f), 0)
+	testing.expect_value(t, page(&f), 9)
 }
 
 // Each page: shown and left. The teardown quits with a page shown; leaks and

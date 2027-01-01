@@ -69,6 +69,14 @@ PAGES := [PAGE_COUNT]Page {
 		scrollbars_page_destroy,
 	},
 	{
+		"virtlist",
+		"virtListPage",
+		"VirtList",
+		"VirtList",
+		virtlist_page_build,
+		virtlist_page_destroy,
+	},
+	{
 		"knob",
 		"knobPage",
 		"Knob (Lock)",
@@ -92,9 +100,73 @@ PAGES := [PAGE_COUNT]Page {
 		canvas_page_build,
 		canvas_page_destroy,
 	},
+	{
+		"gamepad",
+		"gamepadPage",
+		"Gamepad",
+		"Gamepad",
+		gamepad_page_build,
+		gamepad_page_destroy,
+	},
+	{
+		"video",
+		"videoPage",
+		"Video",
+		"Video playback",
+		video_page_build,
+		video_page_destroy,
+	},
+	{
+		"textedit",
+		"textEditPage",
+		"Text Edit",
+		"Text Edit",
+		textedit_page_build,
+		textedit_page_destroy,
+	},
+	{
+		"popupmenu",
+		"popupMenuPage",
+		"Popup Menu",
+		"Popup Menu",
+		popupmenu_page_build,
+		popupmenu_page_destroy,
+	},
+	{
+		"dialogs",
+		"dialogsPage",
+		"Dialogs",
+		"Dialogs",
+		dialogs_page_build,
+		dialogs_page_destroy,
+	},
+	{
+		"input_modes",
+		"inputModesPage",
+		"Input Modes",
+		"Input Modes",
+		input_modes_page_build,
+		input_modes_page_destroy,
+	},
+	{
+		"messagebox",
+		"messageBoxPage",
+		"Message Box",
+		"Message Box",
+		messagebox_page_build,
+		messagebox_page_destroy,
+	},
+	{
+		"filedialog",
+		"fileDialogsPage",
+		"File Dialogs",
+		"File Dialogs",
+		filedialog_page_build,
+		filedialog_page_destroy,
+	},
 }
 
-PAGE_COUNT :: 9
+PAGE_COUNT :: 18
 
 page_find :: proc(name: string) -> (index: int, ok: bool) {
 	for page, i in PAGES {

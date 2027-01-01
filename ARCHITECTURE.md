@@ -161,6 +161,9 @@ ES 3.0, no C code of its own.
 - One `Page` array drives the tabs, build and destroy. Each page state is its
   own controller, freed after the `Ui`. The shimmer system is the example of a
   user widget system.
+- Pages release textures and threads in the controller's `on_pop`. The video
+  page stops the producer and closes the queue, then destroys the stream.
+- Only guidemo (the file dialog preview) links SDL3_image.
 
 ## Window
 

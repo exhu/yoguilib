@@ -255,6 +255,8 @@ build_painter :: proc(p: ^Layout_Page, root: ^yg.Widget) {
 		row,
 		{
 			name = "rectStyleChip",
+			// sized by its text, whatever `rect` says
+			size = yg.Size{},
 			rect = {0, 0, 108, 48},
 			padding = pad,
 			bg = flat_bg(tint_bg({0.18, 0.35, 0.6, 1})),
@@ -266,6 +268,8 @@ build_painter :: proc(p: ^Layout_Page, root: ^yg.Widget) {
 		row,
 		{
 			name = "roundStyleChip",
+			// sized by its text, whatever `rect` says
+			size = yg.Size{},
 			rect = {0, 0, 108, 48},
 			padding = pad,
 			bg = round_bg(tint_bg({0.18, 0.5, 0.3, 1}), 10),
@@ -277,6 +281,8 @@ build_painter :: proc(p: ^Layout_Page, root: ^yg.Widget) {
 		row,
 		{
 			name = "dashedRectChip",
+			// sized by its text, whatever `rect` says
+			size = yg.Size{},
 			rect = {0, 0, 108, 48},
 			padding = pad,
 			bg = yg.Background{style = .None},
@@ -298,6 +304,8 @@ build_painter :: proc(p: ^Layout_Page, root: ^yg.Widget) {
 		row,
 		{
 			name = "roundDashedChip",
+			// sized by its text, whatever `rect` says
+			size = yg.Size{},
 			rect = {0, 0, 114, 48},
 			padding = pad,
 			bg = round_bg(tint_bg({0.45, 0.2, 0.5, 1}), 10),
@@ -309,6 +317,8 @@ build_painter :: proc(p: ^Layout_Page, root: ^yg.Widget) {
 		row,
 		{
 			name = "alphaPulseChip",
+			// sized by its text, whatever `rect` says
+			size = yg.Size{},
 			rect = {0, 0, 114, 48},
 			padding = pad,
 			bg = round_bg(alpha_color(0.8), 8),
@@ -346,6 +356,8 @@ build_painter :: proc(p: ^Layout_Page, root: ^yg.Widget) {
 		clip,
 		{
 			name = "clipOverflowChild",
+			// sized by its text, whatever `rect` says
+			size = yg.Size{},
 			rect = {35, 30, 310, 80},
 			padding = pad,
 			bg = round_bg(tint_bg({0.7, 0.25, 0.15, 0.85}), 8),
@@ -476,11 +488,8 @@ build_sizing :: proc(p: ^Layout_Page, root: ^yg.Widget) {
 		{
 			name = "insetsContainer",
 			rect = {12, 190, 591, 74},
-			size = yg.Size {
-				width = {591, .Fixed},
-				height = {74, .Fixed},
-				padding = {6, 12, 6, 12},
-			},
+			// sized by the child
+			size = yg.Size{padding = {6, 12, 6, 12}},
 			background = round_bg(NOTE_BG, 15),
 			border = dashed_edge(FRAME_BORDER),
 			flex = yg.Flex_Container{gap = 10, align = .Center},
@@ -508,8 +517,8 @@ corner_badge :: proc(
 	anchor: yg.Anchor,
 	color: render.Color,
 ) {
-	size := yg.size_fixed(72, 28)
-	size.padding = {5, 8, 5, 8}
+	// sized by its text
+	size := yg.Size{padding = {5, 8, 5, 8}}
 	yg.widget_make(
 		box.ui,
 		box,
@@ -653,6 +662,8 @@ build_anchors :: proc(root: ^yg.Widget) {
 		box,
 		{
 			name = "outOfFlowBadge",
+			// sized by its text, whatever `rect` says
+			size = yg.Size{},
 			rect = {0, 0, 108, 28},
 			padding = {4, 6, 4, 6},
 			bg = round_bg(tint_hover({0.85, 0.3, 0.1, 1}), 6),

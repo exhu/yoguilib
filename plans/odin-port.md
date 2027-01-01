@@ -39,8 +39,8 @@ tests and checks run offscreen.
 | 12 | [dialogs](odin-port-12.md)       | message and file dialogs | done    |
 | 13 | [video](odin-port-13.md)         | producer, video widget   | done    |
 | 14 | [guidemo 1](odin-port-14.md)     | shell and 9 pages        | done    |
-| 15 | [guidemo 2](odin-port-15.md)     | the other 9 pages        | in_progress |
-| 16 | [finish](odin-port-16.md)        | benchmark, size, docs    | pending |
+| 15 | [guidemo 2](odin-port-15.md)     | the other 9 pages        | done    |
+| 16 | [finish](odin-port-16.md)        | benchmark, size, docs    | in_progress |
 
 Phase 05 touches only `yoguilib/` and its tests, phases 03 and 04 only
 `yoguilib/render/`, so 05 may run beside 03 or 04 once 02 is done. All other

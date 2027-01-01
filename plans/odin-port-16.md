@@ -47,6 +47,10 @@ Measured performance and size, and documents that describe the result.
 - From phase 11: the debug GL tests print `missed update` warnings for
   `combobox`, `check` and `button`. Find out whether a `widget_update` call
   is missing or the checker is wrong, and fix it.
+- From phase 15: the Odin guidemo ignores unknown options and exits 0 when a
+  screenshot is not written; the D guidemo exits non-zero for both. Match it.
+- From phase 15: screenshot pairs only cover each page's first state. Only
+  guidemo links SDL3_image (file dialog preview).
 
 ## D Sources
 

@@ -1,6 +1,6 @@
-// Showcase and testbed of the library. `--page <name>` picks the first page,
-// `--screenshot <png>` saves the first settled frame and quits, and
-// `--quit-after <ms>` closes the window after that time.
+// Showcase and testbed of the library. `--page <name>` picks the first page
+// (default: video), `--screenshot <png>` saves the first settled frame and
+// quits, and `--quit-after <ms>` closes the window after that time.
 //
 // Keys: [1-9,0] and [Ctrl+(Shift+)Tab] switch pages, [Tab]/[Shift+Tab] and
 // [F6] move the focus, [Ctrl+T] next theme, [Ctrl+Shift+T] relief or flat
@@ -13,8 +13,7 @@ import "core:strconv"
 
 import yg "../../yoguilib"
 
-// Until the video page exists.
-DEFAULT_PAGE :: "layout"
+DEFAULT_PAGE :: "video"
 
 main :: proc() {
 	context.allocator = yg.memcheck_begin()

@@ -69,7 +69,8 @@ SMOKE_RUN = $(1) $(SMOKE_TIMEOUT) $(2) $(SMOKE_ARGS)
 # guidemo renders every page into <directory>/<page>.png and quits. An image
 # which is not newer than the binary is from an earlier run and fails.
 GUIDEMO_PAGES := layout textlabel button button_system tabcontrol \
-	scrollbars knob simple_button canvas
+	scrollbars virtlist knob simple_button canvas gamepad video \
+	textedit popupmenu dialogs input_modes messagebox filedialog
 define SMOKE_guidemo
 @mkdir -p $(3)
 @set -e; for page in $(GUIDEMO_PAGES); do \
