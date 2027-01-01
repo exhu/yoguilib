@@ -36,3 +36,7 @@
 - A tooltip timer firing before the next render hit-tests the previous
   frame's visible list, so a newly covering widget lets the tooltip show
   briefly and fade out (`yoguilib/tooltip_system.odin`).
+- An open popup menu does not follow command state changes, as in D
+  (`yoguilib/controls/popup_menu.odin`).
+- Ctrl+C with no selection in a focused selectable text can fall through to
+  an unfocused scrollable textbox's copy.

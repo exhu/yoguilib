@@ -29,6 +29,13 @@ Text_View :: struct {
 	// The hittable widget whose presses select in this text; zero is the
 	// widget of this component.
 	press_target: Widget_Handle,
+	// Of a box, which is its `press_target`: the keys of the system also
+	// work while the box is focused, or, unclaimed, for the box pressed
+	// last, else the topmost one.
+	box_keys:     bool,
+	// Of the scroll keys; 0 is the row step. A page is then the whole
+	// viewport.
+	line_step:    f32,
 	// Measures instead of the renderer with the font, for tests.
 	measure:      Text_Measure,
 	// Of rows with `measure`; 0 is 20.

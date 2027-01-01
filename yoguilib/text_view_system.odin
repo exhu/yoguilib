@@ -7,6 +7,11 @@ package yoguilib
 // While the focused widget has the text view: Ctrl+A selects all and Ctrl+C
 // or Ctrl+Insert copy a selection, before the controllers; j, k, Up, Down,
 // PageUp, PageDown, Ctrl+Home and Ctrl+End scroll the enclosing scroll area.
+//
+// A view with `box_keys` gets all of them before the controllers while the
+// focus is on or inside its `press_target`, unless a text edit is focused.
+// Without a focused view they go to such a box after the controllers: the one
+// pressed last, else the topmost one.
 
 import sdl "vendor:sdl3"
 
@@ -30,6 +35,8 @@ Text_View_System :: struct {
 	// Of the last key event: mouse events carry none.
 	key_mods:     sdl.Keymod,
 	timer:        Timer_Id,
+	// The box view pressed last.
+	preferred:    Widget_Handle,
 }
 
 ui_require_text_view_system :: proc(ui: ^Ui, loc := #caller_location) {
@@ -44,14 +51,74 @@ ui_require_text_view_system :: proc(ui: ^Ui, loc := #caller_location) {
 	ui_register_system(ui, s, loc)
 }
 
-// The focused widget if it is an enabled text view, else nil.
+// The box view of `target`, or nil.
 @(private = "file")
-focused_view :: proc(ui: ^Ui) -> ^Widget {
-	w := ui_focused_widget(ui)
-	if w == nil || w.text_view == nil || !widget_is_enabled(w) {
-		return nil
+box_view_of :: proc(visible: []Visible_Widget, target: ^Widget) -> ^Widget {
+	for v in visible {
+		view := v.widget.text_view
+		if view != nil &&
+		   view.box_keys &&
+		   view.press_target == target.handle &&
+		   widget_is_enabled(v.widget) {
+			return v.widget
+		}
 	}
-	return w
+	return nil
+}
+
+// The view which the focus selects, or nil; `boxed` if through a box.
+@(private = "file")
+focused_view :: proc(
+	ui: ^Ui,
+	visible: []Visible_Widget,
+) -> (
+	view: ^Widget,
+	boxed: bool,
+) {
+	w := ui_focused_widget(ui)
+	if w == nil {
+		return
+	}
+	if w.text_view != nil && widget_is_enabled(w) {
+		return w, false
+	}
+	// a text edit inside a box keeps its keys
+	if w.text_edit != nil {
+		return
+	}
+	for p := w; p != nil; p = p.parent {
+		if v := box_view_of(visible, p); v != nil {
+			return v, true
+		}
+	}
+	return
+}
+
+// The box which gets the keys which nothing else claimed, or nil.
+@(private = "file")
+unfocused_view :: proc(s: ^Text_View_System, ctx: ^System_Context) -> ^Widget {
+	scope := focus_scope_root(ctx.root)
+	topmost: ^Widget
+	#reverse for v in ctx.visible {
+		view := v.widget.text_view
+		if view == nil || !view.box_keys || !widget_is_enabled(v.widget) {
+			continue
+		}
+		target := ui_widget(s.ui, view.press_target)
+		if target == nil ||
+		   (scope != nil &&
+				   target != scope &&
+				   !widget_is_child_of(target, scope)) {
+			continue
+		}
+		if v.widget.handle == s.preferred {
+			return v.widget
+		}
+		if topmost == nil {
+			topmost = v.widget
+		}
+	}
+	return topmost
 }
 
 // The text view which a press at `p` selects in, or nil.
@@ -183,6 +250,12 @@ press :: proc(
 	if w == nil {
 		return false
 	}
+	if w.text_view.box_keys {
+		s.preferred = w.handle
+	}
+	if m.button != 1 {
+		return false
+	}
 	v := w.text_view
 	index := index_at(s, w)
 	s.dragged = w.handle
@@ -220,12 +293,8 @@ drag :: proc(s: ^Text_View_System, m: Mouse_Motion_Data) -> bool {
 
 // True if consumed.
 @(private = "file")
-scroll_key :: proc(s: ^Text_View_System, k: Key_Data) -> bool {
+scroll_key :: proc(s: ^Text_View_System, w: ^Widget, k: Key_Data) -> bool {
 	if k.mod & (sdl.KMOD_SHIFT | sdl.KMOD_ALT | sdl.KMOD_GUI) != {} {
-		return false
-	}
-	w := focused_view(s.ui)
-	if w == nil {
 		return false
 	}
 	area := scroller_of(w)
@@ -233,8 +302,14 @@ scroll_key :: proc(s: ^Text_View_System, k: Key_Data) -> bool {
 		return false
 	}
 	sa := area.scroll
-	step := text_view_row_step(w.text_view, s.ui.window.renderer)
-	page := max(step, sa.viewport_size.y - step)
+	step := w.text_view.line_step
+	page: f32
+	if step > 0 {
+		page = max(step, sa.viewport_size.y)
+	} else {
+		step = text_view_row_step(w.text_view, s.ui.window.renderer)
+		page = max(step, sa.viewport_size.y - step)
+	}
 	to := sa.offset.y
 	if k.mod & sdl.KMOD_CTRL != {} {
 		switch {
@@ -263,6 +338,47 @@ scroll_key :: proc(s: ^Text_View_System, k: Key_Data) -> bool {
 	return true
 }
 
+// Ctrl+A, and Ctrl+C or Ctrl+Insert with a selection.
+@(private = "file")
+select_key :: proc(
+	s: ^Text_View_System,
+	w: ^Widget,
+	ev: App_Event,
+) -> (
+	result: System_Event_Result,
+) {
+	v := w.text_view
+	all := Key_Chord {
+		key      = sdl.K_A,
+		scancode = .A,
+		mods     = sdl.KMOD_CTRL,
+	}
+	copy_chord := Key_Chord {
+		key      = sdl.K_C,
+		scancode = .C,
+		mods     = sdl.KMOD_CTRL,
+	}
+	insert := Key_Chord {
+		key      = sdl.K_INSERT,
+		scancode = .INSERT,
+		mods     = sdl.KMOD_CTRL,
+	}
+	if key_chord_matches_key_down(all, ev) {
+		changed := text_view_select_all(v)
+		if changed {
+			widget_update(w, .Visuals)
+		}
+		return {true, changed}
+	}
+	if text_view_has_selection(v) &&
+	   (key_chord_matches_key_down(copy_chord, ev) ||
+			   key_chord_matches_key_down(insert, ev)) {
+		ui_set_clipboard(s.ui, text_view_selected_text(v))
+		result.consumed = true
+	}
+	return
+}
+
 @(private = "file", rodata)
 TEXT_VIEW_PROCS := Widget_System_Procs {
 	handle_capture_event = proc(
@@ -278,38 +394,16 @@ TEXT_VIEW_PROCS := Widget_System_Procs {
 			return
 		}
 		s.key_mods = k.mod
-		w := focused_view(s.ui)
-		if w == nil || !k.down {
+		if !k.down || ui_widget(s.ui, s.ui.captured) != nil {
 			return
 		}
-		v := w.text_view
-		all := Key_Chord {
-			key      = sdl.K_A,
-			scancode = .A,
-			mods     = sdl.KMOD_CTRL,
+		w, boxed := focused_view(s.ui, ctx.visible)
+		if w == nil {
+			return
 		}
-		copy_chord := Key_Chord {
-			key      = sdl.K_C,
-			scancode = .C,
-			mods     = sdl.KMOD_CTRL,
-		}
-		insert := Key_Chord {
-			key      = sdl.K_INSERT,
-			scancode = .INSERT,
-			mods     = sdl.KMOD_CTRL,
-		}
-		if key_chord_matches_key_down(all, ev) {
-			changed := text_view_select_all(v)
-			if changed {
-				widget_update(w, .Visuals)
-			}
-			return {true, changed}
-		}
-		if text_view_has_selection(v) &&
-		   (key_chord_matches_key_down(copy_chord, ev) ||
-				   key_chord_matches_key_down(insert, ev)) {
-			ui_set_clipboard(s.ui, text_view_selected_text(v))
-			result.consumed = true
+		result = select_key(s, w, ev)
+		if boxed && !result.consumed {
+			result.consumed = scroll_key(s, w, k)
 		}
 		return
 	},
@@ -323,7 +417,8 @@ TEXT_VIEW_PROCS := Widget_System_Procs {
 		s := (^Text_View_System)(sys.data)
 		#partial switch v in ev.data {
 		case Mouse_Button_Data:
-			if v.button != 1 {
+			// any press makes a box preferred
+			if v.button != 1 && !v.down {
 				return
 			}
 			if v.down {
@@ -335,7 +430,21 @@ TEXT_VIEW_PROCS := Widget_System_Procs {
 		case Mouse_Motion_Data:
 			result.consumed = drag(s, v)
 		case Key_Data:
-			result.consumed = v.down && scroll_key(s, v)
+			if !v.down || ui_widget(s.ui, s.ui.captured) != nil {
+				return
+			}
+			w, _ := focused_view(s.ui, ctx.visible)
+			if w != nil {
+				result.consumed = scroll_key(s, w, v)
+			}
+			if !result.consumed {
+				if box := unfocused_view(s, ctx); box != nil {
+					result = select_key(s, box, ev)
+					if !result.consumed {
+						result.consumed = scroll_key(s, box, v)
+					}
+				}
+			}
 		}
 		return
 	},

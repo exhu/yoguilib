@@ -279,6 +279,14 @@ set_checked :: proc(
 	yg.model_commit(&r.state)
 }
 
+is_checkable :: proc(
+	r: ^Registry,
+	id: yg.Event_Id,
+	loc := #caller_location,
+) -> bool {
+	return require_entry(r, id, loc).checkable
+}
+
 label :: proc(
 	r: ^Registry,
 	id: yg.Event_Id,

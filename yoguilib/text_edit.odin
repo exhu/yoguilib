@@ -4,6 +4,7 @@ package yoguilib
 // `text_edit_system.odin` edits it.
 
 import "core:math"
+import "core:strings"
 
 import "render"
 
@@ -41,6 +42,8 @@ Text_Edit_Style :: struct {
 	selection_bg:            Theme_Color,
 	caret:                   Theme_Color,
 	preedit_underline:       Theme_Color,
+	// Nil is `Color_Role.Text_Muted`.
+	placeholder_text:        Theme_Color,
 	preedit_underline_width: f32,
 	// Points.
 	font_size:               f32,
@@ -63,6 +66,10 @@ Text_Edit :: struct {
 	measure:         Text_Measure,
 	// Can be focused, selected and copied, but not changed.
 	read_only:       bool,
+	// Shown while there is no text. Owned by the widget.
+	placeholder:     string,
+	// A session started by focus selects all.
+	select_on_focus: bool,
 
 	// Written by the widget. `editing` is set during a session, while the
 	// draft is not committed.
@@ -129,6 +136,8 @@ widget_add_text_edit :: proc(
 			style = value.style,
 			measure = value.measure,
 			read_only = value.read_only,
+			placeholder = strings.clone(value.placeholder, w.ui.allocator, loc),
+			select_on_focus = value.select_on_focus,
 			ops = &TEXT_EDIT_OPS,
 		},
 		loc,
@@ -290,6 +299,10 @@ text_edit_paint :: proc(
 	} else {
 		color = theme_color_resolve(style.text, kind, .Text)
 	}
+	if len(text) == 0 && len(te.preedit) == 0 && te.placeholder != "" {
+		muted := theme_color_resolve(style.placeholder_text, kind, .Text_Muted)
+		render.renderer_draw_text(r, te.placeholder, {x0, y}, muted, font)
+	}
 	if len(te.preedit) == 0 {
 		render.renderer_draw_text(r, text, {x0, y}, color, font)
 	} else {
@@ -328,6 +341,7 @@ text_edit_destroy :: proc(w: ^Widget) {
 	caret_offsets_destroy(&te.offsets)
 	delete(te.preedit)
 	delete(te.synced)
+	delete(te.placeholder, w.ui.allocator)
 	free(te, w.ui.allocator)
 	w.text_edit = nil
 }

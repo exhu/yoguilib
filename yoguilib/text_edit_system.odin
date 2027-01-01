@@ -186,9 +186,10 @@ ensure_session_draft :: proc(te: ^Text_Edit) {
 	}
 }
 
-// Starts or ends sessions when the focused text edit changed.
+// Starts or ends sessions when the focused text edit changed; true if one
+// started.
 @(private = "file")
-poll_focus :: proc(s: ^Text_Edit_System) {
+poll_focus :: proc(s: ^Text_Edit_System) -> (started: bool) {
 	cur := ui_focused_widget(s.ui)
 	if !accepts_text(cur) {
 		cur = nil
@@ -198,7 +199,7 @@ poll_focus :: proc(s: ^Text_Edit_System) {
 		if cur != nil {
 			start_text_input(s)
 		}
-		return
+		return false
 	}
 	if s.focused != {} {
 		lose_focus(s)
@@ -208,7 +209,14 @@ poll_focus :: proc(s: ^Text_Edit_System) {
 		cur.text_edit.has_focus = true
 		start_text_input(s)
 		begin_session(s, cur)
+		if cur.text_edit.select_on_focus {
+			text_edit_state_select_all(&cur.text_edit.draft)
+			refresh(s, cur)
+			publish_caret_change(s, {})
+		}
+		return true
 	}
+	return false
 }
 
 @(private = "file")
@@ -630,8 +638,19 @@ index_at :: proc(s: ^Text_Edit_System, w: ^Widget, x: f32) -> int {
 }
 
 @(private = "file")
-mouse_down :: proc(s: ^Text_Edit_System, w: ^Widget, m: Mouse_Button_Data) {
+mouse_down :: proc(
+	s: ^Text_Edit_System,
+	w: ^Widget,
+	m: Mouse_Button_Data,
+	focused_now: bool,
+) {
 	te := w.text_edit
+	// the press which focuses keeps everything selected
+	if focused_now && te.select_on_focus {
+		s.drag = w.handle
+		s.drag_mode = u8(Drag_Mode.All)
+		return
+	}
 	if !te.editing {
 		begin_session(s, w)
 	}
@@ -757,7 +776,8 @@ TEXT_EDIT_PROCS := Widget_System_Procs {
 		result: System_Event_Result,
 	) {
 		s := (^Text_Edit_System)(sys.data)
-		poll_focus(s)
+		// the focus system has just focused the hit edit
+		focused_now := poll_focus(s)
 		before := snapshot(s)
 		#partial switch v in ev.data {
 		case Mouse_Button_Data:
@@ -773,7 +793,7 @@ TEXT_EDIT_PROCS := Widget_System_Procs {
 			i := visible_widgets_hit_test(ctx.visible, {v.x, v.y})
 			w := focused_edit(s)
 			if i >= 0 && w != nil && ctx.visible[i].widget == w {
-				mouse_down(s, w, v)
+				mouse_down(s, w, v, focused_now)
 				result.consumed = true
 			}
 		case Mouse_Motion_Data:

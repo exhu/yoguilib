@@ -121,6 +121,13 @@ ES 3.0, no C code of its own.
   `ui.layers` holds one live layer per kind.
 - A caller-owned model shared by controls must be registered first, or the
   first widget becomes its owner.
+- The popup menu is one per `Ui`, built on open and released on close. While
+  open it captures at priority -200 and access keys stand down. Its events
+  come from its `owner` widget.
+- Context menus are added by `*_add_menu` procs, so controls without one
+  link no menu code.
+- A `Text_View` with `box_keys` gets the scroll keys through its
+  `press_target`, even without focus.
 
 ## Window
 

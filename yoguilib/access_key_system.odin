@@ -10,7 +10,8 @@ package yoguilib
 // - Several matches focus the next one after the focused, in tree order.
 // - Targets which are hidden, disabled or outside the scope do not count.
 // - The key down is consumed, and so are its repeats and the text it types.
-// - Does nothing while a viewport is captured. Alt itself is never consumed.
+// - Does nothing while a popup menu is open or a viewport is captured. Alt
+//   itself is never consumed.
 
 import sdl "vendor:sdl3"
 
@@ -151,6 +152,13 @@ run_matches :: proc(ui: ^Ui, matches: []Access_Match, scancode: sdl.Scancode) {
 	}
 }
 
+// The popup menu layer is shown only while a menu is open.
+@(private = "file")
+menu_is_open :: proc(ui: ^Ui) -> bool {
+	layer := ui_layer(ui, .Popup_Menu)
+	return layer != nil && !layer.hidden
+}
+
 @(private = "file")
 access_key_down :: proc(
 	s: ^Access_Key_System,
@@ -167,7 +175,8 @@ access_key_down :: proc(
 	ui := ctx.ui
 	if !s.alt_held ||
 	   !is_access_key(rune(k.key)) ||
-	   ui_widget(ui, ui.captured) != nil {
+	   ui_widget(ui, ui.captured) != nil ||
+	   menu_is_open(ui) {
 		return false
 	}
 	scope := focus_scope_root(ctx.root)
@@ -229,7 +238,9 @@ ACCESS_PROCS := Widget_System_Procs {
 		s := (^Access_Key_System)(sys.data)
 		ui := ctx.ui
 		scope: ^Widget
-		if s.alt_held && ui_widget(ui, ui.captured) == nil {
+		if s.alt_held &&
+		   ui_widget(ui, ui.captured) == nil &&
+		   !menu_is_open(ui) {
 			scope = focus_scope_root(ctx.root)
 		}
 		#reverse for h, i in s.shown {

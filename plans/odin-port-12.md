@@ -49,6 +49,8 @@ reading.
   buttons, checkbox, combobox, text input, virtual list, resize grip.
 - Left over from phase 07: dialog code must push `DIALOG_INPUT_CONTEXT`;
   focus and activation know about dialogs only through `modal_root`.
+- From phase 10: D's `showDialog` closes any open popup menu; call
+  `controls.popup_menu_close(ui)` there.
 
 ## D Sources
 
